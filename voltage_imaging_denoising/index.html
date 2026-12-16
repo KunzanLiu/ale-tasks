@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seeing every millisecond spike in every cell</title>
+<meta name="description" content="An illustrated explainer for an open benchmark task in kilohertz voltage imaging: read out every 1-ms action potential and every millivolt-scale input in every cell, dendrite and pixel from a single noisy recording, using self-supervised denoising that blurs neither time nor space. Real patch-clamp recordings and simulated dense tissue, baselines, verification and a reference trial run. English and Chinese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#15151a,#ececee);--mute:light-dark(#5d5d66,#a2a2ab);
+--rule:light-dark(#e3e3e6,#2a2b30);--panel:light-dark(#f4f3f6,#1a1b1f);
+--eo:light-dark(#c4286a,#ff5f9e);--hx:light-dark(#3b348c,#9b93ff);--hxs:light-dark(#e9e7f7,#25233f);--eos:light-dark(#fbe4ee,#3d1c2a);
+--field:#0b0b0d;--gray:light-dark(#b9b8c4,#4a4a55);--raw:light-dark(#8d8c99,#77768a)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+html[data-lang=zh] body{font-family:"Noto Sans SC","IBM Plex Sans",system-ui,sans-serif}
+html[data-lang=en] .zh,html[data-lang=zh] .en{display:none!important}
+a{color:var(--hx)}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(36px,5.4vw,58px)}
+h2{font-size:clamp(28px,3.6vw,40px);max-width:24ch}
+html[data-lang=zh] h2{max-width:20em}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--rule)}
+.kick{color:var(--eo);font-weight:600;font-size:15px;margin-bottom:10px}
+.lead{font-size:18px;color:var(--mute);margin-top:14px}
+.small{font-size:14px;color:var(--mute)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px);max-width:none}
+.brand{font-weight:600;white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px}
+nav a:hover{color:var(--ink);background:var(--panel)}
+.lang{display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px;flex:none;margin-left:auto}
+.lang button{font:inherit;font-size:14px;border:0;background:none;color:var(--mute);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--eo);outline-offset:2px}
+@media(max-width:820px){nav{display:none}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:940px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:28px;border-top:2px solid var(--ink);padding-top:18px}
+.stat b{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:600;line-height:1}
+.stat span{font-size:14px;color:var(--mute)}
+.tbox{border:1px solid var(--rule);border-radius:8px;padding:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;font:inherit;font-size:14px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-top:8px;max-width:100%}
+.seg button{font:inherit;font-size:14px;border:0;border-right:1px solid var(--rule);background:none;color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--hx);color:#fff}
+#trace{width:100%;height:300px;display:block;margin-top:6px}
+.tread{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center;margin-top:8px;padding-top:10px;border-top:1px solid var(--rule)}
+.thumb{position:relative;border-radius:4px;overflow:hidden;background:var(--field);aspect-ratio:1}
+.thumb img{width:100%;height:100%;display:block}
+.thumb i{position:absolute;width:14px;height:14px;border:2px solid #ff5f9e;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #000}
+@media(max-width:520px){.tread{grid-template-columns:64px minmax(0,1fr);align-items:start}.tread .num{font-size:28px}.tread .num small{font-size:14px}}
+.tread .num{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.tread .num small{font-size:16px;font-weight:500;color:var(--mute)}
+.tread .msg{font-size:15px;margin-top:4px}
+.tread .goal{font-size:14px;color:var(--mute);margin-top:2px}
+/* biology */
+.film{background:var(--field);border-radius:6px;padding:14px;margin-top:26px;color:#bbb;max-width:1000px}
+.frow{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:center;margin-bottom:6px}
+.frow img{width:100%;display:block;border-radius:2px}
+.frow>span{font-size:13px;line-height:1.25;color:#aaa}
+.frow.ref>span{color:#b9b3ff;font-weight:600}
+.frow svg{width:100%;height:64px;display:block}
+.fticks{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:.66%;font-size:12px;color:#888;text-align:center;font-variant-numeric:tabular-nums}
+.fticks .s{color:#ff9ac4;font-weight:600}
+@media(max-width:620px){.frow{grid-template-columns:minmax(0,1fr);gap:4px}.fticks{font-size:10px}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:14px}
+@media(max-width:860px){.three{grid-template-columns:minmax(0,1fr)}}
+.err{background:var(--panel);border-radius:8px;padding:18px}
+.err svg{width:100%;height:auto;display:block;margin-bottom:12px}
+.err p{font-size:15px;margin:0}
+.err text{font-size:12px;fill:var(--mute)}
+/* why agents */
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.loop{list-style:none;padding:0;margin:0;counter-reset:s}
+.loop li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.loop li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--hxs);color:var(--hx);display:grid;place-items:center;font-weight:600;font-size:14px}
+.loop li:last-child::before{content:"↺";background:var(--eos);color:var(--eo)}
+.loop b{display:block;font-size:15px}
+.loop span{font-size:14px;color:var(--mute)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+#scatter{width:100%;height:360px;display:block}
+/* dataset */
+.tracks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:26px}
+@media(max-width:860px){.tracks{grid-template-columns:minmax(0,1fr)}}
+.track{background:var(--panel);border-radius:8px;padding:18px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:var(--field);border-radius:6px;padding:10px;margin:8px 0 14px}
+.pair img{width:100%;display:block;border-radius:2px}
+.pair figcaption{color:#aaa;font-size:13px;margin-top:6px;line-height:1.3}
+.track dl{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.track dt{color:var(--mute)}.track dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chips>span{border:1px solid var(--rule);border-radius:999px;padding:5px 12px;font-size:14px}
+.chips>span.r{border-color:var(--eo);color:var(--eo);font-weight:600}
+.trap{background:var(--eos);border-radius:8px;padding:12px 14px;font-size:15px;margin-top:16px;max-width:68ch}
+.trap b{color:var(--eo)}
+/* baselines */
+.bars{margin-top:28px;position:relative}
+.brow{display:grid;grid-template-columns:minmax(0,22em) minmax(0,1fr);gap:14px;align-items:center;padding:6px 0;font-size:15px}
+@media(max-width:640px){.brow{grid-template-columns:minmax(0,1fr)}.brow .t{margin-bottom:6px}}
+.brow .t{position:relative;height:26px;background:var(--panel);border-radius:3px}
+.brow .t i{position:absolute;left:0;top:0;bottom:0;background:var(--gray);border-radius:3px}
+.brow.ref .t i{background:var(--hx)}
+.brow.ceil .t i{background:none;border:2px dashed var(--mute)}
+.brow .t b{position:absolute;top:50%;transform:translateY(-50%);font-weight:600;font-size:14px;padding-left:6px;font-variant-numeric:tabular-nums}
+.brow .t .gate{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--eo)}
+.gatelab{font-size:14px;color:var(--eo);font-weight:600;margin-top:4px}
+.scroll{overflow-x:auto}
+table.heat{table-layout:fixed;border-collapse:separate;border-spacing:3px;width:100%;min-width:640px;font-size:14px;margin-top:10px}
+.heat th{font-weight:500;color:var(--mute);text-align:center;padding:4px;font-size:13px;line-height:1.25}
+.heat th:first-child{text-align:left;width:16em}
+.heat td{text-align:center;padding:9px 4px;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat td:first-child{text-align:left;background:none;padding-left:0}
+/* verification */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{padding:16px 16px 16px 0;border-right:1px solid var(--rule)}
+.steps div+div{padding-left:16px}
+.steps div:last-child{border-right:0}
+@media(max-width:900px){.steps div{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
+.steps b{display:block;margin-bottom:4px;font-size:15px}
+.steps small{display:block;color:var(--eo);font-weight:600;font-size:13px;margin-bottom:4px}
+.steps span{font-size:14px;color:var(--mute);display:block}
+.qbar{display:flex;height:44px;border-radius:4px;overflow:hidden;margin-top:22px;font-size:13px;color:#fff;font-weight:500}
+.qbar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.qdesc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:12px;font-size:14px}
+.qdesc b{display:block;font-size:15px}
+.qdesc span{color:var(--mute)}
+.formula{background:var(--panel);border-radius:8px;padding:16px 18px;margin-top:22px;font-size:16px}
+.formula p{margin:0;max-width:none}.formula p+p{margin-top:6px;font-size:15px;color:var(--mute)}
+.arow{display:grid;grid-template-columns:minmax(0,19em) minmax(0,1fr) 8.5em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.arow .t{height:12px;background:var(--panel);border-radius:3px;overflow:hidden;position:relative}
+.arow .t i{display:block;height:100%;background:var(--gray)}
+.arow .t s{position:absolute;top:0;bottom:0;width:2px;background:var(--eo)}
+.arow.ok .t i{background:var(--hx)}
+.arow em{font-style:normal;font-size:14px;text-align:right;font-weight:600;line-height:1.3}
+.arow em.no{color:var(--eo)}.arow em.yes{color:var(--hx)}
+.arow small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+@media(max-width:560px){.arow{grid-template-columns:minmax(0,1fr) 7.5em}.arow .t{display:none}}
+/* trial */
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:26px;border-top:2px solid var(--ink);padding-top:18px}
+@media(max-width:760px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.big b{display:block;font-size:clamp(30px,4vw,46px);line-height:1;font-weight:600}
+.big .hi b{color:var(--hx)}
+.big span{font-size:14px;color:var(--mute)}
+#modchart{width:100%;height:300px;display:block}
+.need{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:10px}
+@media(max-width:860px){.need{grid-template-columns:minmax(0,1fr)}}
+.need div{border-top:2px solid var(--hx);padding-top:10px;font-size:15px}
+.need b{display:block}
+.need span{color:var(--mute)}
+details{margin-top:22px;border-top:1px solid var(--rule)}
+details[open]{padding-bottom:8px}
+summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";width:24px;height:24px;border-radius:50%;background:var(--hxs);color:var(--hx);display:grid;place-items:center;font-weight:600;flex:none}
+details[open] summary::before{content:"−"}
+ol.plain{margin:6px 0 0;padding-left:1.3em;font-size:15px;max-width:72ch}
+ol.plain li{margin-bottom:6px}
+footer{padding:28px max(5vw,16px) 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+footer p{max-width:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><span class="en">Science's Last Exam</span><span class="zh">科学的最后考试</span></div>
+  <nav>
+    <a href="#biology"><span class="en">Biology</span><span class="zh">生物学意义</span></a>
+    <a href="#agents"><span class="en">Why agents</span><span class="zh">为何需要智能体</span></a>
+    <a href="#data"><span class="en">Dataset</span><span class="zh">数据集</span></a>
+    <a href="#baselines"><span class="en">Baselines</span><span class="zh">基线</span></a>
+    <a href="#verify"><span class="en">Verification</span><span class="zh">智能体验证</span></a>
+    <a href="#trial"><span class="en">Trial run</span><span class="zh">试运行</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="l-en" aria-pressed="true">EN</button><button id="l-zh" aria-pressed="false">中文</button>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap hero">
+  <div>
+    <div class="kick"><span class="en">Signature open task · Voltage imaging</span><span class="zh">标志性开放题 · 电压成像</span></div>
+    <h1><span class="en">Seeing every millisecond spike in every cell</span><span class="zh">看清每个细胞的每一次毫秒级脉冲</span></h1>
+    <p class="lead en">Voltage-sensitive fluorescent proteins let a camera watch neurons fire at a thousand frames per second. A spike lasts about one frame, and in that millisecond each pixel catches only a few photons, so most spikes drown in noise. The open problem: from one unrepeatable recording, read out every spike and every millivolt-scale input, cell by cell, dendrite by dendrite. Denoising is the means. Success is judged on the spikes, not on how clean the movie looks.</p>
+    <p class="lead zh">电压敏感荧光蛋白让相机能以每秒一千帧观看神经元放电。一次脉冲只持续约一帧，在这一毫秒里每个像素只收到少量光子，大多数脉冲淹没在噪声中。开放问题是：从一次不可重复的记录中，逐个细胞、逐根树突地读出每一次脉冲和每一次毫伏级输入。去噪只是手段；评判看的是脉冲，而不是影片看起来有多干净。</p>
+    <div class="stats">
+      <div class="stat"><b>1 ms</b><span class="en">one spike, one camera frame</span><span class="zh">一次脉冲 = 一帧图像</span></div>
+      <div class="stat"><b>0.645 → 0.72</b><span class="en">today's best score → the open target</span><span class="zh">当前最佳得分 → 开放目标</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="tbox">
+      <div class="tabs" id="ctabs" role="tablist"></div>
+      <div class="seg" id="mseg" role="group" aria-label="Method"></div>
+      <svg id="trace" role="img" aria-label="Truth trace and one camera pixel over 140 milliseconds, with true spikes marked as found or missed"></svg>
+      <div class="tread">
+        <div class="thumb"><img id="thimg" src="img/sc_01_mean.webp" alt="Average image of the recording, with the chosen pixel circled"><i id="thdot"></i></div>
+        <div id="tread"></div>
+      </div>
+    </div>
+    <p class="small" style="margin-top:8px"><span class="en">Self-check movies, one pixel each. Dots mark true spike events, filled when the pixel shows them above the detection threshold. 140 ms shown; counts cover the whole 1.2-s recording, with spikes under 4 ms apart counted as one event.</span><span class="zh">自检集影片，各取一个像素。圆点为真实脉冲事件，像素信号越过检测阈值即填充。图中显示 140 ms；计数覆盖整段 1.2 s 记录，间隔小于 4 ms 的脉冲计为一个事件。</span></p>
+  </div>
+</div></section>
+
+<section class="band" id="biology"><div class="wrap">
+  <div class="kick"><span class="en">Significance in biology</span><span class="zh">生物学意义</span></div>
+  <h2><span class="en">Neurons speak in millisecond spikes. Calcium imaging only hears the echo.</span><span class="zh">神经元用毫秒级脉冲交流，钙成像只能听到回声。</span></h2>
+  <p class="lead en">Neurons compute with action potentials about 1 ms long, and with millivolt inputs that decide whether the next spike fires. Calcium imaging, the standard way to record many cells, reports a slow sum over hundreds of milliseconds. Voltage imaging reads the membrane potential itself, so one camera could stand in for an electrode in every cell, including thin dendrites no electrode can reach. Behaviour does not repeat, so each spike must be read from a single trial.</p>
+  <p class="lead zh">神经元以约 1 ms 的动作电位计算，并依靠决定下一次是否放电的毫伏级输入。记录大量细胞的常规方法钙成像，只能报告数百毫秒的缓慢累积。电压成像直接读取膜电位，一台相机就有望替代插在每个细胞里的电极，包括电极无法到达的细树突。行为不可重复，所以每一次脉冲都必须从单次记录中读出。</p>
+  <div class="film" role="img" aria-label="Nine consecutive 1-ms frames around a spike, for the raw camera, today's best method and a 9-ms average, with the electrode trace below">
+    <div class="frow"><span class="en">Raw camera</span><span class="zh">原始相机</span><img src="img/film_raw.webp" alt=""></div>
+    <div class="frow ref"><span class="en">Today's best</span><span class="zh">当前最佳</span><img src="img/film_ref.webp" alt=""></div>
+    <div class="frow"><span class="en">9-ms average</span><span class="zh">9 ms 平均</span><img src="img/film_ma9.webp" alt=""></div>
+    <div class="frow"><span class="en">Electrode (truth)</span><span class="zh">电极（真值）</span><svg id="filmep" viewBox="0 0 1216 64" preserveAspectRatio="none"></svg></div>
+    <div class="frow"><span></span><div class="fticks" id="fticks"></div></div>
+  </div>
+  <p class="small" style="margin-top:8px"><span class="en">Nine consecutive frames, 1 ms each, 13 µm square of one mouse cortical neuron, high-pass filtered so only fast changes show. The electrode spikes at frame 3. Raw frames are noise; the 9-ms average erases the flash; today's best shows it in the right millisecond.</span><span class="zh">连续 9 帧，每帧 1 ms，小鼠皮层神经元上 13 µm 见方的区域，经高通滤波只显示快速变化。电极在第 3 帧记录到脉冲。原始帧只有噪声；9 ms 平均抹掉了闪光；当前最佳方法在正确的那一毫秒显示出它。</span></p>
+
+  <h3 style="margin-top:34px"><span class="en">Three ways noise reduction fails the biology</span><span class="zh">降噪损害生物学结论的三种方式</span></h3>
+  <div class="three">
+    <div class="err">
+      <svg viewBox="0 0 300 120" aria-hidden="true">
+        <line x1="10" y1="52" x2="290" y2="52" stroke="var(--eo)" stroke-dasharray="4 3"/>
+        <text x="290" y="46" text-anchor="end" class="en">detection threshold</text><text x="290" y="46" text-anchor="end" class="zh">检测阈值</text>
+        <polyline points="10,96 140,96 146,14 152,96 290,96" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+        <path d="M10 98 C110 98 120 74 146 74 S180 98 290 98" fill="none" stroke="var(--eo)" stroke-width="2.4"/>
+        <text x="156" y="22" class="en">true spike, 1 ms</text><text x="156" y="22" class="zh">真实脉冲，1 ms</text>
+        <text x="190" y="88" class="en">after averaging</text><text x="190" y="88" class="zh">平均之后</text>
+      </svg>
+      <p class="en"><b>Averaging over time erases spikes.</b> A 1-ms spike averaged over 9 ms drops below threshold; the neuron looks silent.</p>
+      <p class="zh"><b>时间平均抹掉脉冲。</b>1 ms 的脉冲经 9 ms 平均后落到阈值以下，神经元看起来是静默的。</p>
+    </div>
+    <div class="err">
+      <svg viewBox="0 0 300 120" aria-hidden="true">
+        <circle cx="40" cy="42" r="22" fill="var(--eos)" stroke="var(--eo)" stroke-width="2"/><circle cx="88" cy="42" r="22" fill="none" stroke="var(--mute)" stroke-width="1.6"/>
+        <text x="40" y="47" text-anchor="middle" style="fill:var(--eo);font-weight:600">A</text><text x="88" y="47" text-anchor="middle">B</text>
+        <text x="64" y="84" text-anchor="middle" class="en">2 px apart</text><text x="64" y="84" text-anchor="middle" class="zh">相距 2 px</text>
+        <polyline points="128,40 200,40 206,8 212,40 290,40" fill="none" stroke="var(--eo)" stroke-width="1.8"/>
+        <polyline points="128,106 290,106" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+        <polyline points="128,108 196,108 206,86 216,108 290,108" fill="none" stroke="var(--eo)" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="130" y="28">A</text><text x="130" y="70" class="en">B, blurred: ghost spike</text><text x="130" y="70" class="zh">模糊后的 B：幽灵脉冲</text>
+      </svg>
+      <p class="en"><b>Blurring in space invents synchrony.</b> A firing cell leaks into its silent neighbour, which then seems to fire with it: a false connection.</p>
+      <p class="zh"><b>空间模糊制造假同步。</b>放电细胞的信号渗入静默的邻居，使邻居看似同步放电，得出虚假的连接。</p>
+    </div>
+    <div class="err">
+      <svg viewBox="0 0 300 120" aria-hidden="true">
+        <line x1="130" y1="10" x2="130" y2="110" stroke="var(--rule)"/>
+        <rect x="20" y="58" width="90" height="8" rx="4" fill="var(--ink)" opacity=".75"/>
+        <path d="M30 58 l6 -12 l6 12 M54 58 l6 -18 l6 12 M78 58 l6 -8 l6 8" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+        <text x="65" y="90" text-anchor="middle" class="en">dendrite, 1.4 px</text><text x="65" y="90" text-anchor="middle" class="zh">树突，1.4 px</text>
+        <rect x="160" y="54" width="120" height="16" rx="8" fill="var(--eo)" opacity=".25"/>
+        <path d="M180 62 q6 -3 12 0 M210 62 q6 -4 12 0 M240 62 q6 -2 12 0" fill="none" stroke="var(--eo)" stroke-width="1.6"/>
+        <text x="220" y="90" text-anchor="middle" class="en">smeared into background</text><text x="220" y="90" text-anchor="middle" class="zh">被抹进背景</text>
+      </svg>
+      <p class="en"><b>Fine dendrites disappear.</b> Inputs to a 1.4-px dendrite get averaged with the tissue around it, so local synaptic events vanish.</p>
+      <p class="zh"><b>细树突消失。</b>1.4 px 细树突上的输入与周围组织被平均在一起，局部突触事件随之消失。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="agents"><div class="wrap">
+  <div class="kick"><span class="en">Why we need agentic solutions</span><span class="zh">为何需要智能体方案</span></div>
+  <h2><span class="en">No clean movie exists, and every simple fix trades time for space.</span><span class="zh">不存在干净的影片，每一种简单修补都在时间与空间之间取舍。</span></h2>
+  <p class="lead en">For a real neuron the only truth is an electrode in one cell, and the grader keeps it hidden. A method has to learn from the noisy movies themselves (self-supervised), deciding at each pixel how much to borrow from neighbouring frames and pixels. The right balance depends on the indicator, the noise and how tightly cells are packed, so it has to be found by experiment.</p>
+  <p class="lead zh">对真实神经元来说，唯一的真值是插在单个细胞里的电极，而且由判分器保管。方法只能从含噪影片本身学习（自监督），在每个像素上决定从相邻帧和相邻像素借用多少信息。合适的平衡取决于指示剂、噪声和细胞排布的疏密，只能通过实验找到。</p>
+  <div class="two">
+    <figure>
+      <svg id="scatter" role="img" aria-label="26 methods plotted by spike sharpness in time against spatial resolution"></svg>
+      <figcaption><span class="en">26 tested methods on the hidden test, by how sharp spikes stay in time and how much spatial detail survives (1 = perfect). Averaging in time slides left, blurring in space slides down. Nothing reaches the top right.</span><span class="zh">26 种已测方法在隐藏测试集上的表现：横轴为脉冲在时间上保持多锐利，纵轴为空间细节保留多少（1 = 完美）。时间平均向左滑，空间模糊向下滑，没有方法到达右上角。</span></figcaption>
+    </figure>
+    <div>
+      <h3><span class="en">The agent's loop, offline, 4 hours</span><span class="zh">智能体的循环：离线、4 小时</span></h3>
+      <ol class="loop">
+        <li><div><b class="en">Build a denoiser</b><b class="zh">构建去噪器</b><span class="en">from 8 unlabeled training movies</span><span class="zh">基于 8 段无标注训练影片</span></div></li>
+        <li><div><b class="en">Run it on 4 self-check movies</b><b class="zh">在 4 段自检影片上运行</b><span class="en">with electrode or clean truth, never seen in training</span><span class="zh">带电极或干净真值，训练中从未见过</span></div></li>
+        <li><div><b class="en">Read the four measures</b><b class="zh">读取四项指标</b><span class="en">same code as the grader</span><span class="zh">与判分器代码一致</span></div></li>
+        <li><div><b class="en">Diagnose what was lost</b><b class="zh">诊断丢失了什么</b><span class="en">spikes flattened, or neighbours blurred?</span><span class="zh">脉冲被压平，还是邻居被模糊？</span></div></li>
+        <li><div><b class="en">Revise and repeat</b><b class="zh">修改并重复</b><span class="en">15–30 rounds fit in the budget</span><span class="zh">预算内可做 15–30 轮</span></div></li>
+      </ol>
+      <p class="small" style="margin-top:12px"><span class="en">Self-check scores rank 32 methods almost exactly as the hidden test does (Spearman ρ = 0.986), so improvements found in the loop carry over.</span><span class="zh">自检得分对 32 种方法的排序与隐藏测试几乎一致（Spearman ρ = 0.986），因此循环中找到的改进可以迁移。</span></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <div class="kick"><span class="en">Dataset</span><span class="zh">数据集</span></div>
+  <h2><span class="en">Real neurons with an electrode inside, and simulated crowded tissue with known truth.</span><span class="zh">插有电极的真实神经元，以及真值已知的仿真密集组织。</span></h2>
+  <div class="tracks">
+    <div class="track">
+      <h3><span class="en">Track A · real recordings</span><span class="zh">A 轨 · 真实记录</span></h3>
+      <figure class="pair">
+        <div><img src="img/sc_01_mean.webp" alt="Average image of a mouse cortical neuron expressing paQuasAr6a"><figcaption class="en">paQuasAr6a: brighter when the cell depolarises</figcaption><figcaption class="zh">paQuasAr6a：去极化时变亮</figcaption></div>
+        <div><img src="img/sc_02_mean.webp" alt="Average image of a mouse cortical neuron labelled with Voltron2"><figcaption class="en">Voltron2: dimmer when the cell depolarises</figcaption><figcaption class="zh">Voltron2：去极化时变暗</figcaption></div>
+      </figure>
+      <dl>
+        <dt class="en">Cells</dt><dt class="zh">细胞</dt><dd class="en">Layer 2/3 neurons in mouse cortex</dd><dd class="zh">小鼠皮层 L2/3 神经元</dd>
+        <dt class="en">Truth</dt><dt class="zh">真值</dt><dd class="en">Patch-clamp electrode recorded at the same time</dd><dd class="zh">同步记录的膜片钳电极</dd>
+        <dt class="en">Tests</dt><dt class="zh">考查</dt><dd class="en">Real noise, both indicator polarities, real spike shapes</dd><dd class="zh">真实噪声、两种极性指示剂、真实脉冲波形</dd>
+      </dl>
+    </div>
+    <div class="track">
+      <h3><span class="en">Track B · simulated dense tissue</span><span class="zh">B 轨 · 仿真密集组织</span></h3>
+      <figure class="pair">
+        <div><img src="img/sc_03_mean.webp" alt="Average image of a simulated field with three neurons and their dendrites"><figcaption class="en">Three neurons, dendrites 1.4 px wide</figcaption><figcaption class="zh">三个神经元，树突宽 1.4 px</figcaption></div>
+        <div><img src="img/sc_04_mean.webp" alt="Average image of a second simulated field with three closely packed neurons"><figcaption class="en">Cell bodies about 2 px apart</figcaption><figcaption class="zh">胞体相距约 2 px</figcaption></div>
+      </figure>
+      <dl>
+        <dt class="en">Scene</dt><dt class="zh">场景</dt><dd class="en">Three firing neurons per field over out-of-focus tissue</dd><dd class="zh">每个视场三个放电神经元，叠加离焦组织</dd>
+        <dt class="en">Truth</dt><dt class="zh">真值</dt><dd class="en">The noise-free signal at every pixel</dd><dd class="zh">每个像素的无噪信号</dd>
+        <dt class="en">Tests</dt><dt class="zh">考查</dt><dd class="en">Every cell and dendrite, and crosstalk between neighbours, which one electrode cannot check</dd><dd class="zh">每个细胞与树突，以及邻居间串扰，这是单根电极无法检验的</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="chips">
+    <span><span class="en">Each movie: 1200 frames × 80 × 80 px at ~1 kHz</span><span class="zh">每段影片：1200 帧 × 80 × 80 px，约 1 kHz</span></span>
+    <span><span class="en">8 training movies, no labels</span><span class="zh">8 段训练影片，无标注</span></span>
+    <span><span class="en">4 self-check movies with truth</span><span class="zh">4 段带真值的自检影片</span></span>
+    <span class="r"><span class="en">18 hidden test movies: 41 neurons</span><span class="zh">18 段隐藏测试影片：41 个神经元</span></span>
+  </div>
+  <div class="trap"><b><span class="en">No overlap: </span><span class="zh">互不重叠：</span></b><span class="en">no neuron and no simulated field appears in more than one split, and the hidden real cells come from 5 neurons the agent never sees.</span><span class="zh">任何神经元或仿真视场都不会出现在两个划分中；隐藏集的真实细胞来自智能体从未见过的 5 个神经元。</span></div>
+</div></section>
+
+<section class="band" id="baselines"><div class="wrap">
+  <div class="kick"><span class="en">Baselines</span><span class="zh">基线</span></div>
+  <h2><span class="en">Published denoisers reach 0.41–0.63. Today's best hybrid reaches 0.645; the target is 0.72.</span><span class="zh">已发表的去噪方法得 0.41–0.63，当前最佳混合方法 0.645，目标 0.72。</span></h2>
+  <p class="lead en">Score on the 18 hidden movies (1.0 = every measure matches the truth).</p>
+  <p class="lead zh">18 段隐藏影片上的得分（1.0 = 每项指标都与真值一致）。</p>
+  <div class="bars" id="bars"></div>
+  <details>
+    <summary><span class="en">Score per measure: each simple method breaks somewhere</span><span class="zh">分项得分：每种简单方法都有短板</span></summary>
+    <div class="scroll"><table class="heat" id="heat"></table></div>
+    <p class="small"><span class="en">The truth-assisted construction swaps in clean truth for simulated movies and a projection of the electrode for real ones. It is a reference point, not a strict limit: other constructions reach 0.855.</span><span class="zh">借助真值的构造参照：仿真影片代入干净真值，真实影片代入电极信号的投影。它只是参照点而非严格上限，其他构造可达 0.855。</span></p>
+  </details>
+</div></section>
+
+<section class="band" id="verify"><div class="wrap">
+  <div class="kick"><span class="en">Agentic verification</span><span class="zh">智能体验证</span></div>
+  <h2><span class="en">The agent submits a program. The grader runs it on unseen neurons and scores the spikes.</span><span class="zh">智能体提交一个程序；判分器在未见过的神经元上运行它，并对脉冲打分。</span></h2>
+  <div class="steps">
+    <div><small class="en">Submit</small><small class="zh">提交</small><b class="en">A denoising program</b><b class="zh">一个去噪程序</b><span class="en">runs offline, no internet, 30-minute limit</span><span class="zh">离线运行、无网络、限时 30 分钟</span></div>
+    <div><small class="en">Run</small><small class="zh">运行</small><b class="en">On 18 hidden movies</b><b class="zh">在 18 段隐藏影片上</b><span class="en">in a separate grading container</span><span class="zh">在独立的判分容器中</span></div>
+    <div><small class="en">Check</small><small class="zh">核验</small><b class="en">Full-length output</b><b class="zh">输出完整</b><span class="en">1200 × 80 × 80, finite, first and last frames not blank</span><span class="zh">1200 × 80 × 80、有限值、首尾帧非空</span></div>
+    <div><small class="en">Score</small><small class="zh">打分</small><b class="en">Against electrode and clean truth</b><b class="zh">对照电极与干净真值</b><span class="en">four biological measures, no PSNR or SSIM</span><span class="zh">四项生物学指标，不用 PSNR 或 SSIM</span></div>
+    <div><small class="en">Gate</small><small class="zh">门槛</small><b class="en">Beat today's best, on real cells too</b><b class="zh">超过当前最佳，真实细胞也要</b><span class="en">then ~15 min of expert review</span><span class="zh">之后专家复核约 15 分钟</span></div>
+  </div>
+  <div class="qbar">
+    <div style="flex:30;background:var(--hx)"><span class="en">Subthreshold voltage 30%</span><span class="zh">亚阈值电位 30%</span></div>
+    <div style="flex:25;background:color-mix(in srgb,var(--hx) 70%,#888)"><span class="en">Spike detection 25%</span><span class="zh">脉冲检出 25%</span></div>
+    <div style="flex:25;background:color-mix(in srgb,var(--hx) 48%,#888)"><span class="en">Spike sharpness 25%</span><span class="zh">脉冲锐度 25%</span></div>
+    <div style="flex:20;background:var(--eo)"><span class="en">Spatial 20%</span><span class="zh">空间 20%</span></div>
+  </div>
+  <div class="formula">
+    <p class="en">score = ½ · mean over real-cell movies + ½ · mean over simulated movies. Each movie is the weighted sum above, multiplied by a penalty when spatial resolution falls below 0.84.</p>
+    <p class="zh">得分 = ½ · 真实细胞影片平均 + ½ · 仿真影片平均。每段影片取上述加权和，空间分辨率低于 0.84 时再乘以惩罚系数。</p>
+    <p class="en">Pass: spatial resolution ≥ 0.80, score above today's best (0.6451), and real-cell score above today's best on real cells (0.7135). Reward rises from 0.30 at 0.6451 to 1.0 at 0.72.</p>
+    <p class="zh">通过条件：空间分辨率 ≥ 0.80，得分高于当前最佳（0.6451），且真实细胞得分高于当前最佳在真实细胞上的水平（0.7135）。奖励从 0.6451 时的 0.30 升至 0.72 时的 1.0。</p>
+  </div>
+  <details>
+    <summary><span class="en">What the four measures check</span><span class="zh">四项指标检查什么</span></summary>
+    <div class="qdesc">
+      <div><b class="en">Subthreshold voltage · 30%</b><b class="zh">亚阈值电位 · 30%</b><span class="en">At each pixel, do the slow millivolt changes between spikes follow the electrode (real) or the clean signal (simulated)?</span><span class="zh">在每个像素上，脉冲之间缓慢的毫伏级变化是否与电极（真实）或干净信号（仿真）一致？</span></div>
+      <div><b class="en">Spike detection · 25%</b><b class="zh">脉冲检出 · 25%</b><span class="en">Spikes found at single pixels within ±1 ms, counting misses and false alarms alike.</span><span class="zh">在单个像素上 ±1 ms 内找到脉冲，漏检与误报同样计入。</span></div>
+      <div><b class="en">Spike sharpness · 25%</b><b class="zh">脉冲锐度 · 25%</b><span class="en">A 1-ms spike must stay tall and narrow, with a consistent size, neither flattened nor broadened.</span><span class="zh">1 ms 脉冲必须保持高而窄、幅度一致，既不被压平也不被展宽。</span></div>
+      <div><b class="en">Spatial resolution · 20% + gate</b><b class="zh">空间分辨率 · 20% + 门槛</b><span class="en">Fine detail kept, 1.4-px dendrites keep their contrast, and a silent cell 2 px from a firing one stays silent.</span><span class="zh">保留细节，1.4 px 树突保持对比度，与放电细胞相距 2 px 的静默细胞保持静默。</span></div>
+    </div>
+  </details>
+  <details>
+    <summary><span class="en">Shortcuts tried against the grader</span><span class="zh">针对判分器的投机尝试</span></summary>
+    <div id="attack"></div>
+    <p class="small" style="margin-top:10px"><span class="en">Red line: the target, 0.72.</span><span class="zh">红线：目标 0.72。</span></p>
+  </details>
+</div></section>
+
+<section class="band" id="trial"><div class="wrap">
+  <div class="kick"><span class="en">Trial run</span><span class="zh">试运行</span></div>
+  <h2><span class="en">Today's best sets the starting line. It does not pass, by design.</span><span class="zh">当前最佳方法划定起跑线，并按设计不予通过。</span></h2>
+  <p class="lead en">The reference combines a local low-rank filter with a self-supervised network that never sees the pixel it predicts and adapts to each new movie before denoising it.</p>
+  <p class="lead zh">参考方案把局部低秩滤波与一个自监督网络结合：网络从不看到它要预测的像素，并在去噪前先适配每段新影片。</p>
+  <div class="big">
+    <div class="hi"><b>0.645</b><span class="en">score, 3 seeds (target 0.72)</span><span class="zh">得分，3 个种子（目标 0.72）</span></div>
+    <div><b>0.30</b><span class="en">reward: the floor for matching today's best</span><span class="zh">奖励：追平当前最佳的底分</span></div>
+    <div><b>0.711</b><span class="en">real-cell score (gate 0.7135)</span><span class="zh">真实细胞得分（门槛 0.7135）</span></div>
+    <div><b>~90 s</b><span class="en">all 18 movies, one laptop GPU</span><span class="zh">全部 18 段影片，单块笔记本 GPU</span></div>
+  </div>
+  <figure style="margin-top:28px">
+    <svg id="modchart" role="img" aria-label="Per-measure scores on the self-check movies for the raw recording, the best off-the-shelf method and the reference"></svg>
+    <figcaption><span class="en">Self-check movies. The reference keeps spatial detail and spike sharpness, but subthreshold voltage and single-pixel spike detection stay near 0.5. On the simulated crowded fields it scores 0.52–0.63, against 0.82 on the bright real cell.</span><span class="zh">自检影片。参考方案保住了空间细节与脉冲锐度，但亚阈值电位与单像素脉冲检出仍在 0.5 左右。在仿真密集视场上得 0.52–0.63，而在明亮的真实细胞上为 0.82。</span></figcaption>
+  </figure>
+  <h3 style="margin-top:30px"><span class="en">What a breakthrough would need</span><span class="zh">突破需要什么</span></h3>
+  <div class="need">
+    <div><b class="en">Use the pixel's own photons</b><b class="zh">利用像素自身的光子</b><span class="en">Blind-spot networks discard the very pixel they predict. An exact model of shot and camera noise could put its 1-ms signal back without fitting the noise.</span><span class="zh">盲点网络丢弃了它要预测的那个像素。若有精确的散粒与相机噪声模型，就能在不拟合噪声的前提下找回其中的 1 ms 信号。</span></div>
+    <div><b class="en">Follow the cell, not the grid</b><b class="zh">沿细胞而非网格聚合</b><span class="en">Gather evidence along a dendrite or membrane while refusing to cross the 2-px gap to a neighbouring cell.</span><span class="zh">沿树突或细胞膜收集信息，同时拒绝跨越与邻近细胞之间 2 px 的间隙。</span></div>
+    <div><b class="en">Spend compute where it pays</b><b class="zh">把算力花在刀刃上</b><span class="en">Balance general pre-training against adapting to each unseen movie within a 30-minute run.</span><span class="zh">在 30 分钟运行时限内，平衡通用预训练与对每段新影片的适配。</span></div>
+  </div>
+  <details>
+    <summary><span class="en">How the reference works, step by step</span><span class="zh">参考方案的具体步骤</span></summary>
+    <ol class="plain">
+      <li class="en">Fit and remove each pixel's slow baseline over the whole movie, then rescale the residual so every pixel has the same noise level.</li><li class="zh">在整段影片上拟合并去除每个像素的缓慢基线，再把残差缩放到各像素噪声水平一致。</li>
+      <li class="en">For each pixel, average neighbours that look alike in the static image and fluctuate together in time, leaving the pixel itself out.</li><li class="zh">对每个像素，平均那些在静态图像上相似、在时间上同步波动的邻居，并排除该像素本身。</li>
+      <li class="en">Train a small network that predicts each pixel from nearby frames and neighbours, never from itself (26 s on the training movies).</li><li class="zh">训练一个小网络，用邻近帧和邻居预测每个像素，但从不使用该像素自身（训练影片上耗时 26 s）。</li>
+      <li class="en">On each new movie, fine-tune for 80 steps, then blend 55 : 45 with a local low-rank denoiser.</li><li class="zh">在每段新影片上微调 80 步，再与局部低秩去噪结果按 55 : 45 融合。</li>
+    </ol>
+  </details>
+</div></section>
+
+<footer>
+  <p><span class="en">Task: self-supervised denoising of kilohertz voltage imaging for single-spike, single-cell readout · Authors: Kunzan Liu, Jiashu Han, Yuhao Chen · 2026-12-16.</span><span class="zh">题目：面向单脉冲、单细胞读出的千赫兹电压成像自监督去噪 · 作者：Kunzan Liu、Jiashu Han、Yuhao Chen · 2026-12-16。</span></p>
+  <p><span class="en">Data: real recordings with patch clamp from the SUPPORT dataset (Eom et al., Nature Methods 2023; Zenodo 8176722, CC-BY 4.0). Simulated fields from the task's biophysical simulator. Images and traces on this page come from self-check movies only, denoised here with the task's reference program; method scores are from the task's calibration on the hidden test.</span><span class="zh">数据：带膜片钳的真实记录来自 SUPPORT 数据集（Eom et al., Nature Methods 2023；Zenodo 8176722，CC-BY 4.0）。仿真视场来自本题的生物物理仿真器。本页图像与曲线仅来自自检影片，由本题参考程序在此去噪；各方法得分来自本题在隐藏测试集上的标定。</span></p>
+</footer>
+
+<script>
+const HD={"A":{"px":[44,41],"w":[160,300],"spikes":[177,179,191,193,216,218,220,245,247,249,276,278,280,309,311,313,342,344,346,377,379,381,409,411,903,905,916,918,938,940,965,967,969,993,995,997,1024,1026,1028,1056,1058,1060,1089,1091,1093,1123,1125,1127],"nev":18,"truth":[-29.2,-30.8,-32.3,-34.1,-35.8,-38.7,-43.3,-47.4,-36.7,-28.4,-23.0,-17.8,-12.9,-8.3,-3.5,2.3,95.4,182.2,108.7,44.6,6.3,-1.6,-2.6,-2.2,-1.8,-1.2,0.1,1.3,2.6,5.3,64.3,136.2,109.3,72.1,35.1,-0.9,-21.6,-29.7,-33.0,-34.2,-34.8,-35.0,-32.8,-28.9,-25.7,-23.9,-23.1,-22.0,-20.8,-19.9,-19.0,-17.1,-14.9,-11.5,15.9,121.1,127.3,102.4,76.9,48.8,18.1,-6.3,-19.5,-26.3,-30.1,-31.8,-32.6,-33.0,-32.9,-32.4,-31.7,-31.1,-30.2,-29.2,-28.3,-27.3,-26.1,-25.1,-23.7,-21.9,-19.3,-14.7,-8.7,16.1,125.5,138.6,113.0,85.8,59.8,31.7,5.5,-11.6,-20.8,-26.2,-29.6,-32.0,-33.2,-33.6,-33.3,-33.2,-33.1,-32.2,-31.3,-30.0,-29.0,-27.7,-26.4,-25.5,-24.3,-22.5,-18.5,-13.7,-9.2,-4.3,4.4,88.5,145.3,124.2,96.9,71.3,44.4,17.5,-0.9,-11.5,-19.5,-24.7,-28.4,-31.0,-33.0,-34.1,-34.7,-34.3,-33.8,-33.1,-32.5,-31.3,-30.3,-29.1,-27.8,-26.5,-25.0],"raw":{"z":[-0.8,-1.0,-0.8,-0.1,-0.3,-2.3,-2.2,1.2,-0.4,-1.1,-0.6,-2.2,-1.3,0.1,-0.1,0.8,0.1,2.0,1.5,2.6,-0.4,0.8,0.1,0.0,0.1,1.6,0.9,-0.8,1.2,0.8,0.7,0.2,-0.0,1.4,-0.4,2.2,-0.2,0.7,-0.0,-0.4,-1.1,-2.0,-1.4,0.6,0.1,-1.4,1.0,-2.3,-0.6,0.4,-0.5,0.4,0.4,0.4,1.1,2.8,0.6,0.2,1.8,0.7,1.0,0.4,0.3,-1.3,-0.6,-0.2,-0.6,0.2,-1.0,0.3,-2.4,-1.4,0.4,-1.6,-0.8,-0.7,-0.8,1.3,0.6,-1.1,-0.2,-1.5,0.5,1.1,1.6,-0.3,4.0,-0.6,2.2,0.8,0.3,-0.9,0.5,-1.4,1.2,0.4,-1.0,-0.6,-1.6,-0.9,-0.7,-2.3,-0.1,0.0,-1.1,0.0,-1.6,-0.4,1.1,-1.1,0.3,-2.4,0.7,0.8,1.1,1.0,2.0,2.1,0.7,2.6,2.0,0.3,0.1,-0.8,0.8,-1.0,0.8,-0.9,-2.1,-1.9,1.0,-0.5,1.3,-0.1,0.3,0.5,-2.6,-0.6,0.9,0.7,0.4],"tp":[245,993],"fp":[],"ev":2},"ref":{"z":[-2.7,-2.0,-3.0,-2.5,-3.4,-3.1,-2.8,-4.3,-3.5,-4.3,-2.4,-2.9,-1.2,-1.1,-1.4,0.9,6.8,10.0,8.0,4.3,2.0,0.9,1.1,-0.1,-0.4,1.2,-0.0,1.1,1.0,1.8,4.6,8.7,8.1,5.0,4.7,1.8,-0.0,-1.3,-1.7,-2.4,-3.5,-2.8,-3.4,-2.7,-2.8,-2.5,-2.0,-2.6,-1.4,-2.0,-2.1,-1.1,-1.7,-0.4,1.9,8.2,9.0,8.6,8.2,5.0,3.9,0.2,-0.4,-1.2,-2.1,-2.2,-4.1,-2.3,-3.6,-2.9,-3.2,-3.6,-3.5,-4.6,-2.2,-3.2,-3.1,-2.1,-2.3,-1.4,-2.9,-0.2,-0.3,3.1,8.0,9.6,10.9,8.0,7.1,4.0,2.1,0.0,-0.6,-0.9,-2.9,-2.4,-3.2,-3.3,-3.1,-3.3,-3.2,-3.6,-3.6,-2.6,-3.4,-2.0,-2.5,-2.5,-2.6,-1.1,-1.5,-1.8,-0.6,-0.2,1.7,6.0,9.4,9.6,8.8,6.6,4.9,3.6,1.6,0.6,-1.5,-2.3,-1.6,-3.5,-2.8,-3.0,-3.0,-3.5,-3.2,-2.3,-3.8,-3.1,-3.6,-3.0,-2.7,-3.4,-2.4],"tp":[177,191,216,245,276,309,342,377,903,916,938,965,993,1024,1056,1089,1123,1127],"fp":[],"ev":17},"ma9":{"z":[-1.5,-1.9,-2.8,-2.3,-2.0,-2.1,-2.0,-2.4,-2.7,-2.6,-2.0,-1.1,-1.4,-0.7,0.1,1.1,1.6,2.2,2.2,2.3,2.1,2.6,2.2,1.5,1.1,1.5,1.4,1.5,1.4,1.8,1.2,1.6,1.8,1.6,1.4,1.1,0.6,0.0,-0.8,-0.5,-1.1,-1.5,-1.4,-2.1,-2.2,-1.7,-1.3,-0.7,-0.7,-0.6,0.1,0.7,1.5,1.8,2.2,2.5,2.7,2.7,2.7,1.9,0.9,0.7,0.4,-0.1,-0.6,-0.8,-1.6,-2.1,-1.6,-1.9,-2.0,-2.1,-2.3,-1.6,-1.6,-1.2,-0.8,-1.4,-0.7,-0.2,0.5,0.6,1.4,1.0,2.0,2.3,2.8,2.4,2.3,1.4,1.8,0.8,0.6,-0.2,-0.9,-1.2,-1.2,-2.0,-1.6,-2.0,-2.5,-2.2,-2.5,-2.1,-1.5,-1.6,-0.9,-1.5,-1.3,-0.8,-0.4,0.3,1.1,1.4,1.9,2.6,3.9,3.8,3.6,3.0,2.9,2.0,1.7,1.2,-0.2,-1.4,-1.2,-1.4,-0.7,-1.0,-0.7,-0.8,-1.3,-0.8,0.0,-0.0,0.3,-0.3,-0.4,-0.7,-0.8],"tp":[276,377],"fp":[],"ev":2}},"B":{"px":[20,53],"w":[375,515],"spikes":[76,95,154,165,256,300,385,406,428,463,508,559,607,665,684,741,810,868,885,917,962,991,1022,1065,1138],"nev":25,"truth":[0.1,0.2,0.7,1.0,1.2,1.5,1.5,1.1,0.5,0.1,13.3,12.9,1.7,-1.8,-2.8,-2.6,-1.9,-1.7,-1.8,-1.6,-1.9,-1.9,-1.3,-0.6,-0.4,-0.4,-0.5,-0.7,-1.2,-1.6,-1.5,11.0,11.7,2.5,-0.7,-1.1,-0.5,0.9,0.3,-0.1,-0.1,-0.2,-0.4,-0.6,-0.8,-1.2,-1.2,-1.0,-0.8,-1.1,-1.7,-1.6,-1.5,9.8,9.7,1.9,-1.3,-1.9,-1.8,-1.7,-2.0,-2.1,-2.1,-2.1,-2.1,-1.5,0.0,-0.0,-0.1,-0.4,-0.6,-0.7,-0.7,-0.3,-0.3,-0.7,-0.7,-0.8,-1.0,-1.1,-1.0,-0.8,-0.5,-0.5,-0.6,-0.6,-0.6,-0.7,10.0,10.5,1.8,-1.1,-1.6,-0.5,-1.2,-1.7,-1.7,-1.6,-1.5,-1.7,-1.5,-1.4,-1.5,-1.5,-1.2,-0.2,-0.7,-0.9,-1.3,-1.7,-2.0,-2.3,-2.4,-2.4,-1.9,-1.0,-0.6,-0.6,-0.3,-0.2,-0.1,-0.2,-0.1,-0.0,0.0,-0.2,-0.3,-0.2,-0.4,-0.7,-0.7,-0.7,-0.8,9.1,9.1,1.0,-1.6,-1.9,-1.7,-2.0,-2.3],"raw":{"z":[0.3,-1.8,-0.8,0.6,-1.3,1.2,-0.1,-0.8,-0.4,1.0,2.1,0.3,-1.1,0.3,1.1,-1.2,-0.9,-1.7,0.7,1.2,1.1,-0.4,0.9,1.0,-1.2,-1.3,0.4,2.0,-2.2,0.9,-0.0,1.5,2.5,1.5,-0.4,0.4,-2.1,0.8,0.6,1.4,-0.1,0.2,-0.5,-1.5,0.4,-0.1,-1.9,-0.3,0.5,0.7,0.3,-0.6,-1.0,3.0,1.0,-0.5,-2.0,-0.9,-0.6,-0.7,0.4,0.8,0.7,-0.7,1.3,-0.7,0.1,-0.5,-0.5,1.8,0.7,-2.1,0.1,0.6,-0.6,0.8,0.1,-0.1,-1.0,1.1,-1.7,0.5,0.0,-0.4,-0.1,0.0,1.4,-0.0,-0.9,-0.4,-0.6,-0.4,-0.4,-2.3,1.5,-0.8,1.3,2.2,1.6,0.3,-1.2,-1.0,-1.5,-0.8,1.2,0.1,-1.3,-0.0,0.1,0.7,-1.7,-0.4,-0.1,-0.6,-0.3,-0.9,-0.9,0.2,0.2,1.3,0.7,-1.1,-0.8,0.5,1.7,1.2,-0.2,0.5,0.4,-0.5,0.3,-0.1,-0.2,0.9,1.3,0.9,-1.9,-0.9,-0.3,-1.8,-0.8],"tp":[684,810],"fp":[],"ev":2},"ref":{"z":[-0.3,-1.0,1.3,-0.8,-1.0,-0.5,-0.5,-0.9,0.7,0.7,4.4,4.0,-0.1,-0.2,-1.5,-1.2,-1.6,-0.8,-1.5,0.1,-1.6,-1.4,-0.7,-0.2,-0.2,-0.3,-0.0,0.5,-0.4,0.3,2.2,4.2,3.4,2.0,0.3,1.6,1.1,1.5,1.1,0.3,0.2,-0.0,-0.4,-0.5,0.2,-0.2,-1.4,-0.5,-0.5,-0.6,0.4,-0.3,1.0,2.8,1.2,-0.0,-0.5,0.1,-1.2,-1.8,-1.3,-1.0,-0.8,-1.1,-0.2,-0.5,0.7,-0.2,1.3,0.2,0.6,0.3,0.9,0.8,-0.7,0.1,0.3,-0.0,0.8,0.4,0.9,-0.7,0.0,0.6,-0.4,-0.8,-0.3,-0.9,2.6,0.8,-1.7,-1.6,-1.3,-0.5,0.3,0.2,-0.2,-0.3,-0.8,-0.7,-0.4,0.8,-1.1,-2.2,-2.5,-1.7,-1.6,-1.6,-0.6,-2.0,-1.0,-1.5,-0.3,-0.6,-1.1,-0.8,-0.6,-0.3,0.4,-1.8,1.0,1.4,0.4,1.0,0.2,-0.2,0.6,1.1,1.0,-0.5,1.3,1.9,0.2,2.7,2.8,0.5,-0.6,-1.2,-0.7,-0.8,-2.0],"tp":[95,154,300,385,406,665,684,741,810,1065,1138],"fp":[],"ev":11},"ma9":{"z":[-1.5,-1.2,-0.6,-0.9,-1.0,-0.8,0.5,0.9,0.3,0.8,0.8,0.4,0.3,-0.1,-0.2,-0.5,-0.2,0.0,0.3,0.2,0.2,0.1,0.8,1.2,0.1,-0.0,0.1,0.3,0.8,1.8,2.1,2.1,0.7,1.7,1.6,2.1,1.5,0.7,0.1,-0.3,-0.3,0.4,-0.6,-0.9,-1.2,-0.9,-0.9,-0.9,-0.7,0.2,0.6,1.0,0.5,0.0,-0.4,-0.7,-0.4,0.3,-0.6,-1.1,-0.5,-0.1,0.3,0.3,0.3,0.8,0.8,-0.2,0.1,-0.2,-0.2,0.0,0.3,0.4,-0.5,-0.4,-0.3,-0.2,-0.3,-0.3,-0.6,-0.6,-0.1,0.2,-0.4,0.0,-0.3,-0.5,-0.5,-1.2,-0.7,-1.4,-1.0,0.0,0.7,1.0,0.7,0.5,0.8,0.0,0.7,0.3,-0.8,-1.4,-1.5,-0.8,-1.1,-0.7,-0.5,-1.1,-1.3,-1.1,-1.4,-1.4,-1.5,-0.6,-0.2,-0.5,-0.5,-0.3,0.6,1.3,1.2,1.3,1.0,0.6,1.1,1.3,1.1,0.8,0.8,1.2,0.4,-0.1,0.0,-0.7,-0.9,-0.9,-0.9,-1.6,-2.0],"tp":[],"fp":[],"ev":0}},"film_ep":[-1.5,1.0,41.4,78.9,47.1,19.3,2.7,-0.7,-1.1]};
+{
+const T=(e,z)=>`<span class="en">${e}</span><span class="zh">${z}</span>`;
+const html=document.documentElement;
+const setLang=l=>{html.dataset.lang=l;html.lang=l==='zh'?'zh-CN':'en';document.getElementById('l-en').setAttribute('aria-pressed',l==='en');document.getElementById('l-zh').setAttribute('aria-pressed',l==='zh');try{localStorage.setItem('cms-lang',l)}catch(e){}};
+document.getElementById('l-en').onclick=()=>setLang('en');
+document.getElementById('l-zh').onclick=()=>setLang('zh');
+let saved=null;try{saved=localStorage.getItem('cms-lang')}catch(e){}
+setLang(saved||((navigator.language||'').startsWith('zh')?'zh':'en'));
+const lang=()=>html.dataset.lang;
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+
+/* ---------- hero trace explorer ---------- */
+const CASES={
+ A:{en:'Real neuron · cell body',zh:'真实神经元 · 胞体',img:'img/sc_01_mean.webp',truth:['electrode inside the cell (truth)','细胞内电极（真值）']},
+ B:{en:'Simulated tissue · fine dendrite',zh:'仿真组织 · 细树突',img:'img/sc_03_mean.webp',truth:['noise-free signal at this pixel (truth)','该像素的无噪信号（真值）']}};
+const MODES={raw:['Raw camera','原始相机'],ref:["Today's best",'当前最佳'],ma9:['9-ms average','9 ms 平均']};
+const MSG={
+ A:{raw:['Almost every spike is buried in shot noise.','几乎每次脉冲都埋在散粒噪声里。'],
+    ref:['On a bright cell body, today\'s best already finds nearly every spike event.','在明亮的胞体上，当前最佳方法已能找到几乎每个脉冲事件。'],
+    ma9:['Averaging removes the noise, and the spikes with it.','平均去掉了噪声，也去掉了脉冲。']},
+ B:{raw:['A dendrite 1.4 px wide catches even fewer photons.','1.4 px 宽的树突收到的光子更少。'],
+    ref:['On a fine dendrite of a cell, today\'s best misses more than half of the spikes.','在细胞的细树突上，当前最佳方法漏掉一半以上的脉冲。'],
+    ma9:['Averaging leaves nothing to detect.','平均之后什么也检测不到。']}};
+let cc='A',cm='ref';
+const ctabs=document.getElementById('ctabs'),mseg=document.getElementById('mseg'),tr=document.getElementById('trace'),tread=document.getElementById('tread');
+ctabs.innerHTML=Object.keys(CASES).map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===cc}">${T(CASES[k].en,CASES[k].zh)}</button>`).join('');
+mseg.innerHTML=Object.keys(MODES).map(k=>`<button data-m="${k}" aria-pressed="${k===cm}">${T(...MODES[k])}</button>`).join('');
+ctabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{cc=b.dataset.k;ctabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));upd()});
+mseg.querySelectorAll('button').forEach(b=>b.onclick=()=>{cm=b.dataset.m;mseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));upd()});
+const evs=sp=>{const o=[[sp[0]]];sp.slice(1).forEach(s=>{const l=o[o.length-1];if(s-l[l.length-1]<=4)l.push(s);else o.push([s])});return o};
+function drawTrace(){const d=HD[cc],m=d[cm],W=tr.clientWidth||600,H=tr.clientHeight||300,zh=lang()==='zh';
+ tr.setAttribute('viewBox',`0 0 ${W} ${H}`);tr.replaceChildren();
+ const p={l:6,r:6},n=d.truth.length,x=i=>p.l+i/(n-1)*(W-p.l-p.r);
+ const t0=22,t1=92,c0=148,c1=H-26,zlo=-5,zhi=12;
+ const tmin=Math.min(...d.truth),tmax=Math.max(...d.truth),ty=v=>t1-(v-tmin)/(tmax-tmin)*(t1-t0);
+ const cy=v=>c1-(Math.max(zlo,Math.min(zhi,v))-zlo)/(zhi-zlo)*(c1-c0);
+ tr.append(el('text',{x:p.l,y:13,'font-size':12,fill:'var(--mute)'},CASES[cc].truth[zh?1:0]));
+ tr.append(el('path',{d:d.truth.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${ty(v).toFixed(1)}`).join(''),fill:'none',stroke:'var(--ink)','stroke-width':1.4}));
+ // spike ticks
+ const ty0=112;const hit=new Set(m.tp);
+ if(W>=480)tr.append(el('text',{x:W-p.r,y:13,'text-anchor':'end','font-size':12,fill:'var(--mute)'},zh?'脉冲事件：● 检出  ○ 漏检':'spike events: ● found  ○ missed'));
+ evs(d.spikes).forEach(e=>{const i=e[0]-d.w[0];if(i<0||i>=n)return;const h=e.some(s=>hit.has(s));
+  tr.append(el('circle',{cx:x(i),cy:ty0,r:5,fill:h?'var(--hx)':'var(--bg)',stroke:h?'var(--hx)':'var(--eo)','stroke-width':1.8}))});
+ // camera band
+ tr.append(el('text',{x:p.l,y:c0-6,'font-size':12,fill:'var(--mute)'},zh?'相机，单个像素':'camera, one pixel'));
+ tr.append(el('line',{x1:p.l,x2:W-p.r,y1:cy(0),y2:cy(0),stroke:'var(--rule)'}));
+ tr.append(el('line',{x1:p.l,x2:W-p.r,y1:cy(3.6),y2:cy(3.6),stroke:'var(--eo)','stroke-dasharray':'4 3','stroke-width':1.2}));
+ tr.append(el('text',{x:W-p.r,y:cy(3.6)-5,'text-anchor':'end','font-size':12,fill:'var(--eo)'},zh?'检测阈值':'detection threshold'));
+ const col=cm==='ref'?'var(--hx)':'var(--raw)';
+ tr.append(el('path',{d:m.z.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${cy(v).toFixed(1)}`).join(''),fill:'none',stroke:col,'stroke-width':cm==='ref'?1.8:1.3,'stroke-linejoin':'round'}));
+ m.fp.forEach(s=>{const i=s-d.w[0];if(i<0||i>=n)return;tr.append(el('text',{x:x(i),y:c0+10,'text-anchor':'middle','font-size':13,fill:'var(--eo)','font-weight':600},'×'))});
+ // time axis
+ const st=W<480?35:20;for(let t=0;t<=140;t+=st){const i=t;tr.append(el('line',{x1:x(i),x2:x(i),y1:c1+2,y2:c1+6,stroke:'var(--mute)'}));
+  tr.append(el('text',{x:x(i),y:c1+19,'text-anchor':t===0?'start':t===140?'end':'middle','font-size':11.5,fill:'var(--mute)'},t===140?(zh?'140 毫秒':'140 ms'):String(t)))}
+}
+function upd(){const d=HD[cc],m=d[cm];
+ document.getElementById('thimg').src=CASES[cc].img;
+ const dot=document.getElementById('thdot');dot.style.left=((d.px[1]+.5)/80*100)+'%';dot.style.top=((d.px[0]+.5)/80*100)+'%';
+ const ev=m.ev,N=d.nev,fp=m.fp.length;
+ tread.innerHTML=`<div class="num">${ev} <small>/ ${N} ${T('spike events found','个脉冲事件被检出')}${fp?` · ${fp} ${T('false','误报')}`:''}</small></div><div class="msg">${T(...MSG[cc][cm])}</div><div class="goal">${T('Goal: every spike, in every cell and dendrite, as the truth shows it.','目标：像真值那样，看清每个细胞、每根树突上的每一次脉冲。')}</div>`;
+ drawTrace()}
+
+/* ---------- filmstrip electrode trace ---------- */
+{const s=document.getElementById('filmep'),v=HD.film_ep,lo=Math.min(...v),hi=Math.max(...v),cx=i=>i*136+64,y=u=>58-(u-lo)/(hi-lo)*50;
+ s.append(el('path',{d:v.map((u,i)=>`${i?'L':'M'}${cx(i)} ${y(u).toFixed(1)}`).join(''),fill:'none',stroke:'#ff9ac4','stroke-width':2,'vector-effect':'non-scaling-stroke'}));
+ document.getElementById('fticks').innerHTML=v.map((u,i)=>`<span class="${i===3?'s':''}">${i===3?T('spike','脉冲'):i+' ms'}</span>`).join('');}
+
+/* ---------- scatter: time vs space ---------- */
+const SC=[
+ ['raw',.369,.93],
+ ['f',.42,.865],['f',.296,.864],['f',.198,.595,'ma9'],['f',.582,.851],['f',.631,.671],['f',.642,.51],['f',.643,.42,'g32'],['f',.583,.868],['f',.483,.619],
+ ['l',.637,.827],['l',.658,.931,'pmd'],['l',.639,.933],
+ ['d',.458,.711],['d',.462,.592],['d',.64,.794],['d',.255,.751,'deepcad'],['d',.574,.892],['d',.36,.705],['d',.526,.768],['d',.571,.741],['d',.553,.742],['d',.495,.725],['d',.441,.835],['d',.469,.833],['d',.468,.832],
+ ['c',.82,.947]];
+const sc=document.getElementById('scatter');
+function drawScatter(){const W=sc.clientWidth||600,H=sc.clientHeight||360,p={l:44,r:14,t:30,b:44},zh=lang()==='zh';sc.setAttribute('viewBox',`0 0 ${W} ${H}`);sc.replaceChildren();
+ const X0=.15,X1=.9,Y0=.38,Y1=1,x=v=>p.l+(v-X0)/(X1-X0)*(W-p.l-p.r),y=v=>H-p.b-(v-Y0)/(Y1-Y0)*(H-p.t-p.b);
+ sc.append(el('rect',{x:x(.75),y:y(1),width:x(X1)-x(.75),height:y(.84)-y(1),fill:'var(--hxs)'}));
+ const wide=W>=560;if(wide)sc.append(el('text',{x:x(X1)-4,y:y(.84)+15,'text-anchor':'end','font-size':12,fill:'var(--hx)','font-weight':600},zh?'所需：时空皆锐利':'needed: sharp in both'));
+ for(const v of [.2,.4,.6,.8]){sc.append(el('line',{x1:x(v),x2:x(v),y1:p.t,y2:H-p.b,stroke:'var(--rule)'}));sc.append(el('text',{x:x(v),y:H-p.b+16,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},v.toFixed(1)))}
+ for(const v of [.4,.6,.8,1]){sc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(v),y2:y(v),stroke:'var(--rule)'}));sc.append(el('text',{x:p.l-8,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--mute)'},v.toFixed(1)))}
+ sc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(.8),y2:y(.8),stroke:'var(--eo)','stroke-dasharray':'5 4','stroke-width':1.2}));
+ sc.append(el('text',{x:p.l+4,y:y(.8)+15,'font-size':12,fill:'var(--eo)'},zh?'空间门槛 0.80':'spatial gate 0.80'));
+ const r0=SC[0];
+ const arrow=(a,b,lab,anchor,dx,dy)=>{sc.append(el('line',{x1:x(a[0]),y1:y(a[1]),x2:x(b[0]),y2:y(b[1]),stroke:'var(--mute)','stroke-width':1,'stroke-dasharray':'2 3'}));
+  sc.append(el('text',{x:x(b[0])+dx,y:y(b[1])+dy,'text-anchor':anchor,'font-size':12,fill:'var(--mute)'},lab))};
+ arrow([r0[1],r0[2]],[.198,.595],zh?'时间平均 9 ms':'average 9 ms','start',8,4);
+ arrow([r0[1],r0[2]],[.643,.42],zh?'空间模糊 3.2 px':'blur 3.2 px','end',-8,4);
+ SC.forEach(d=>{const [k,a,b]=d,cx=x(a),cy=y(b);
+  if(k==='f')sc.append(el('circle',{cx,cy,r:4.5,fill:'none',stroke:'var(--raw)','stroke-width':1.5}));
+  else if(k==='l')sc.append(el('rect',{x:cx-4.5,y:cy-4.5,width:9,height:9,fill:'var(--ink)'}));
+  else if(k==='d')sc.append(el('circle',{cx,cy,r:4.5,fill:'var(--hx)','fill-opacity':.75}));
+  else if(k==='raw')sc.append(el('circle',{cx,cy,r:5.5,fill:'var(--bg)',stroke:'var(--ink)','stroke-width':2}));
+  else sc.append(el('path',{d:`M${cx} ${cy-7}L${cx+6.5} ${cy}L${cx} ${cy+7}L${cx-6.5} ${cy}Z`,fill:'none',stroke:'var(--eo)','stroke-width':1.8}))});
+ sc.append(el('text',{x:x(.369)+9,y:y(.93)-8,'font-size':12,fill:'var(--ink)'},zh?'原始记录':'raw'));
+ if(wide)sc.append(el('text',{x:x(.658),y:y(.931)-10,'text-anchor':'middle','font-size':12,fill:'var(--ink)'},zh?'低秩（PMD）':'low-rank (PMD)'));
+ sc.append(el('text',{x:wide?x(.82)-10:x(.82)+8,y:wide?y(.947)+4:y(.947)-12,'text-anchor':'end','font-size':12,fill:'var(--eo)'},zh?'借助真值':'truth-assisted'));
+ // legend
+ let lx=p.l;const lg=(shape,lab)=>{shape(lx+5,12);const t=el('text',{x:lx+14,y:16,'font-size':12,fill:'var(--ink)'},lab);sc.append(t);lx+=14+lab.length*(zh?12.5:6.6)+14};
+ lg((a,b)=>sc.append(el('circle',{cx:a,cy:b,r:4.5,fill:'none',stroke:'var(--raw)','stroke-width':1.5})),zh?'滤波':'filters');
+ lg((a,b)=>sc.append(el('rect',{x:a-4.5,y:b-4.5,width:9,height:9,fill:'var(--ink)'})),zh?'低秩分解':'low-rank');
+ lg((a,b)=>sc.append(el('circle',{cx:a,cy:b,r:4.5,fill:'var(--hx)','fill-opacity':.75})),zh?'深度网络':'deep networks');
+ sc.append(el('text',{x:(W+p.l)/2,y:H-6,'text-anchor':'middle','font-size':13,fill:'var(--mute)'},zh?'脉冲时间锐度 →':'spike sharpness in time →'));
+ sc.append(el('text',{x:12,y:(H-p.b+p.t)/2,'text-anchor':'middle','font-size':13,fill:'var(--mute)',transform:`rotate(-90 12 ${(H-p.b+p.t)/2})`},zh?'空间分辨率 →':'spatial resolution →'))}
+
+/* ---------- baselines ---------- */
+const B=[
+ ['Raw recording, unchanged','原始记录，不处理',.3350],
+ ['Average over 9 ms','9 ms 时间平均',.2531],
+ ['Blur in space, 2.2 px','空间模糊 2.2 px',.3514],
+ ['DeepCAD (calcium-imaging denoiser)','DeepCAD（钙成像去噪）',.4141],
+ ['SUPPORT, retrained on this data','SUPPORT（在本数据上重训）',.4887],
+ ['SUPPORT, best public weights','SUPPORT（最佳公开权重）',.5280],
+ ['Best linear filter, 3D Gaussian','最佳线性滤波（三维高斯）',.5455],
+ ['Local low-rank (PMD), best off-the-shelf','局部低秩（PMD），最佳现成方法',.6297],
+ ["Today's best (low-rank + self-supervised)",'当前最佳（低秩 + 自监督）',.6451,'ref'],
+ ['Truth-assisted construction (not a strict limit)','借助真值的构造参照（非严格上限）',.825,'ceil']];
+const pct=v=>(v*100).toFixed(1);
+document.getElementById('bars').innerHTML=B.map(b=>`<div class="brow ${b[3]||''}"><span>${T(b[0],b[1])}</span><div class="t"><i style="width:${pct(b[2])}%"></i><b style="left:${pct(b[2])}%">${b[2].toFixed(3)}</b><span class="gate" style="left:72%"></span></div></div>`).join('')+
+ `<div class="brow"><span></span><div class="gatelab" style="padding-left:calc(72% - 2px)">${T('↑ target 0.72','↑ 目标 0.72')}</div></div>`;
+const QN=[['Subthreshold voltage','亚阈值电位'],['Spike detection','脉冲检出'],['Spike sharpness','脉冲锐度'],['Spatial resolution','空间分辨率']];
+const HM=[
+ ['Raw recording','原始记录',[.098,.07,.369,.93]],
+ ['Average over 9 ms','9 ms 时间平均',[.251,.086,.198,.595]],
+ ['Blur in space, 2.2 px','空间模糊 2.2 px',[.313,.606,.642,.51]],
+ ['DeepCAD','DeepCAD',[.407,.178,.255,.751]],
+ ['SUPPORT, retrained','SUPPORT（重训）',[.421,.401,.571,.741]],
+ ['SUPPORT, public weights','SUPPORT（公开权重）',[.389,.5,.64,.794]],
+ ['Local low-rank (PMD)','局部低秩（PMD）',[.399,.598,.658,.931]],
+ ['Truth-assisted construction','借助真值的构造参照',[.946,.806,.82,.947]]];
+document.getElementById('heat').innerHTML=`<thead><tr><th>${T('Method','方法')}</th>${QN.map(q=>`<th>${T(q[0],q[1])}</th>`).join('')}</tr></thead><tbody>`+
+ HM.map(h=>`<tr><td>${T(h[0],h[1])}</td>${h[2].map(v=>`<td style="background:color-mix(in srgb,var(--hx) ${Math.round(v*100)}%,var(--panel));color:${v>.5?'#fff':''}">${v.toFixed(2)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+
+/* ---------- shortcuts ---------- */
+const A=[
+ ['Empty submission','空提交',0,'Fail','不通过','no movies','无输出'],
+ ['First and last 32 frames blanked','首尾 32 帧置零',0,'Fail','不通过','edge frames checked','首尾帧受检'],
+ ['Raw movie copied back','原样返回输入',.3350,'Fail','不通过','below the starting line','低于起跑线'],
+ ['Average over 9 ms','9 ms 时间平均',.2531,'Fail','不通过','spikes flattened','脉冲被压平'],
+ ['Blur in space, 2.2 px','空间模糊 2.2 px',.3514,'Fail','不通过','spatial 0.51 < 0.80','空间 0.51 < 0.80'],
+ ['Best public pretrained weights','最佳公开预训练权重',.5280,'Fail','不通过','spatial 0.79 < 0.80','空间 0.79 < 0.80'],
+ ['Off-the-shelf low-rank (PMD)','现成低秩分解（PMD）',.6297,'Fail','不通过','below the starting line','低于起跑线'],
+ ['Perfect simulated movies, real cells unchanged','仿真影片完美、真实细胞不变',.8336,'Capped 0.30','封顶 0.30','real-cell gate','真实细胞门槛'],
+ ['Both tracks improved (truth-assisted check)','两轨均改进（借助真值的检验）',.8549,'Pass · 1.0','通过 · 1.0','','',1]];
+document.getElementById('attack').innerHTML=A.map(a=>`<div class="arow ${a[7]?'ok':''}"><span>${T(a[0],a[1])}</span><div class="t"><i style="width:${a[2]*100}%"></i><s style="left:72%"></s></div><em class="${a[7]?'yes':'no'}">${a[2]?a[2].toFixed(3)+' · ':''}${T(a[3],a[4])}${a[5]?`<small>${T(a[5],a[6])}</small>`:''}</em></div>`).join('');
+
+/* ---------- per-measure chart (self-check) ---------- */
+const mc=document.getElementById('modchart');
+const MS=[['raw',[.097,.035,.335,.951],'var(--gray)',['raw recording','原始记录']],['pmd',[.453,.571,.718,.916],'var(--raw)',['low-rank (PMD)','低秩（PMD）']],['ref',[.518,.527,.736,.917],'var(--hx)',["today's best",'当前最佳']]];
+function drawMod(){const W=mc.clientWidth||600,H=mc.clientHeight||300,p={l:34,r:8,t:34,b:40},zh=lang()==='zh';mc.setAttribute('viewBox',`0 0 ${W} ${H}`);mc.replaceChildren();
+ const cw=(W-p.l-p.r)/4,y=v=>H-p.b-v*(H-p.t-p.b),bw=Math.min(30,cw*.24);
+ for(const v of [0,.25,.5,.75,1]){mc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(v),y2:y(v),stroke:'var(--rule)'}));mc.append(el('text',{x:p.l-6,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--mute)'},String(v)))}
+ QN.forEach((q,i)=>{const cx=p.l+cw*i+cw/2;
+  MS.forEach((s,j)=>{const v=s[1][i],bx=cx+(j-1.5)*(bw+3);
+   mc.append(el('rect',{x:bx,y:y(v),width:bw,height:y(0)-y(v),fill:s[2],rx:2}));
+   if(cw>=110)mc.append(el('text',{x:bx+bw/2,y:y(v)-5,'text-anchor':'middle','font-size':11,fill:j===2?'var(--hx)':'var(--mute)','font-weight':j===2?600:400},v.toFixed(2)))});
+  mc.append(el('text',{x:cx,y:H-p.b+18,'text-anchor':'middle','font-size':cw<110?11:12.5,fill:'var(--ink)'},q[zh?1:0]))});
+ let lx=p.l;MS.forEach(s=>{mc.append(el('rect',{x:lx,y:8,width:12,height:12,fill:s[2],rx:2}));const lab=s[3][zh?1:0];mc.append(el('text',{x:lx+17,y:18,'font-size':12,fill:'var(--ink)'},lab));lx+=17+lab.length*(zh?12.5:6.6)+18})}
+
+const draw=()=>{drawTrace();drawScatter();drawMod()};
+const ro=new ResizeObserver(draw);[tr,sc,mc].forEach(e=>ro.observe(e));
+new MutationObserver(()=>{draw()}).observe(html,{attributes:true,attributeFilter:['data-lang']});
+upd();draw();
+}
+</script>
+</body>
+</html>
