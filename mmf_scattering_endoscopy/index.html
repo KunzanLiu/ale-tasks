@@ -121,6 +121,8 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px}
 .view .ref figcaption{color:#b9b3ff;font-weight:600}
 .view .rowlab{grid-column:1/-1;font-size:13px;color:#888;margin:2px 0 -6px;border-top:1px solid #222;padding-top:8px}
 .view .rowlab:first-child{border-top:0;padding-top:0}
+.view{align-content:start}
+.t2note{grid-column:2/-1;align-self:center;font-size:14px;line-height:1.5;color:#aaa;max-width:46ch}
 .nomeas{width:100%;aspect-ratio:1;border-radius:50%;border:1.5px dashed #444;display:grid;place-items:center;text-align:center;font-size:13px;color:#888;padding:18%}
 .vkey{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
 .dmeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:18px}
@@ -384,7 +386,7 @@ footer p{max-width:none}
   </div>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="view" id="view"></div>
-  <div class="vkey"><span class="cbar" id="vcb"></span><span class="small"><span class="en">Brightness is scaled per image.</span><span class="zh">亮度按每幅图单独缩放。</span></span></div>
+  <div class="vkey"><span class="small"><span class="en">Brightness is scaled per image.</span><span class="zh">亮度按每幅图单独缩放。</span></span><span class="cbar" id="vcb"></span></div>
   <div class="dmeta" id="meta"></div>
   <details>
     <summary><span class="en">What is in the 20 blind captures</span><span class="zh">20 个盲测样本包含什么</span></summary>
@@ -476,6 +478,13 @@ footer p{max-width:none}
 </footer>
 
 <script>
+/* reserve the tallest variant's height so switching tabs never moves the page */
+function lockH(el,html,n){const go=()=>{const c=el.cloneNode(false);c.removeAttribute('id');c.setAttribute('aria-hidden','true');
+ c.style.cssText=`position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;width:${el.getBoundingClientRect().width}px;min-height:0`;
+ el.parentElement.append(c);let h=0;for(let i=0;i<n;i++){c.innerHTML=html(i);h=Math.max(h,c.getBoundingClientRect().height)}c.remove();el.style.minHeight=Math.ceil(h)+'px'};
+ go();let w=el.getBoundingClientRect().width;new ResizeObserver(()=>{const nw=el.getBoundingClientRect().width;if(nw!==w){w=nw;go()}}).observe(el);
+ new MutationObserver(go).observe(document.documentElement,{attributes:true,attributeFilter:['data-lang']});if(document.fonts)document.fonts.ready.then(go);}
+
 {
 const T=(e,z)=>`<span class="en">${e}</span><span class="zh">${z}</span>`;
 const html=document.documentElement;
@@ -565,27 +574,29 @@ const DS=[
 const tabs=document.getElementById('tabs'),view=document.getElementById('view'),meta=document.getElementById('meta'),vcb=document.getElementById('vcb');
 tabs.innerHTML=DS.map((m,i)=>`<button role="tab" data-i="${i}" aria-selected="false">${m.t===1?T('T1 · ','第1轨 · '):T('T2 · ','第2轨 · ')}${T(m.en,m.zh)}</button>`).join('');
 const fig=(src,cap,cls='')=>`<figure class="${cls}"><figcaption>${cap}</figcaption><img class="disc" src="${src}" alt="" loading="lazy"></figure>`;
-function show(i){const m=DS[i],k=m.k;
- tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
- const OTS=m.t===1?T('off-the-shelf (phase retrieval)','现成方法（相位恢复）'):T('off-the-shelf (deconvolution)','现成方法（反卷积）');
- if(m.t===1){
-  view.innerHTML=`<div class="rowlab">${T('Intensity','光强')}</div>`+
+function viewHTML(m){const k=m.k,OTS=m.t===1?T('off-the-shelf (phase retrieval)','现成方法（相位恢复）'):T('off-the-shelf (deconvolution)','现成方法（反卷积）');
+ if(m.t===1)return `<div class="rowlab">${T('Intensity','光强')}</div>`+
    fig(`img/${k}_i1.webp`,T('measured speckle','实测散斑'))+fig(`img/${k}_ots_i.webp`,OTS)+fig(`img/${k}_ref_i.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_i.webp`,T('truth','真值'))+
    `<div class="rowlab">${T('Phase','相位')}</div><figure><figcaption>${T('measured','实测')}</figcaption><div class="nomeas">${T('phase is never recorded','相位从不被记录')}</div></figure>`+
    fig(`img/${k}_ots_p.webp`,OTS)+fig(`img/${k}_ref_p.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_p.webp`,T('truth','真值'));
-  vcb.innerHTML=`${T('phase','相位')} −2 <i class="cb-ph"></i> +2 rad`;
- }else{
-  view.innerHTML=fig(`img/${k}_wf.webp`,T('measured widefield frame','实测宽场图像'))+fig(`img/${k}_ots_f.webp`,OTS)+fig(`img/${k}_ref_f.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_f.webp`,T('truth','真值'));
-  vcb.innerHTML=`${T('fluorescence','荧光')} <i class="cb-g"></i>`;
- }
- const chips=[`<span class="r">${T('reference','参考方案')} ${m.ref.toFixed(3)}</span>`,`<span>${T('off-the-shelf','现成方法')} ${m.ots.toFixed(3)}</span>`];
+ return `<div class="rowlab">${T('Fluorescence','荧光')}</div>`+
+   fig(`img/${k}_wf.webp`,T('measured widefield frame','实测宽场图像'))+fig(`img/${k}_ots_f.webp`,OTS)+fig(`img/${k}_ref_f.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_f.webp`,T('truth','真值'))+
+   `<div class="rowlab">${T('Phase','相位')}</div><figure><figcaption>&nbsp;</figcaption><div class="nomeas">${T('no phase in fluorescence','荧光没有相位')}</div></figure>`+
+   `<div class="t2note">${T('Track 2 is scored on fluorescence only. Fluorescent light is incoherent, so there is no phase to recover; the hard part is removing the out-of-focus tissue glow.','第 2 轨只评荧光。荧光是非相干光，没有可恢复的相位；难点在于去除离焦组织的背景荧光。')}</div>`}
+function metaHTML(m){const chips=[`<span class="r">${T('reference','参考方案')} ${m.ref.toFixed(3)}</span>`,`<span>${T('off-the-shelf','现成方法')} ${m.ots.toFixed(3)}</span>`];
  if(m.kt!=null)chips.push(`<span>${T('bend κ: true','弯曲 κ：真实')} ${m.kt.toFixed(2)} · ${T('found','找到')} ${m.kh.toFixed(3)}</span>`);
  chips.push(`<span>${T('source','来源')}: ${m.src}</span>`);
- meta.innerHTML=`<div><h3>${T(m.en,m.zh)}</h3><p>${T(m.eD,m.zD)}</p><div class="chips">${chips.join('')}</div></div><div><div class="trap"><b>${T('Trap: ','陷阱：')}</b>${T(m.eT,m.zT)}</div></div>`;}
+ return `<div><h3>${T(m.en,m.zh)}</h3><p>${T(m.eD,m.zD)}</p><div class="chips">${chips.join('')}</div></div><div><div class="trap"><b>${T('Trap: ','陷阱：')}</b>${T(m.eT,m.zT)}</div></div>`}
+function show(i){const m=DS[i];
+ tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+ view.innerHTML=viewHTML(m);
+ vcb.innerHTML=m.t===1?`${T('phase','相位')} −2 <i class="cb-ph"></i> +2 rad`:`${T('fluorescence','荧光')} <i class="cb-g"></i>`;
+ meta.innerHTML=metaHTML(m);}
 tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.i));
 tabs.addEventListener('keydown',e=>{const cur=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')==='true');
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=(cur+(e.key==='ArrowRight'?1:DS.length-1))%DS.length;show(n);tabs.children[n].focus()}});
 show(1);
+lockH(view,i=>viewHTML(DS[i]),DS.length);lockH(meta,i=>metaHTML(DS[i]),DS.length);
 
 /* baselines */
 const B=[

@@ -56,7 +56,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .35s}
 .tile .gt{opacity:0}
 .mosaic.on .tile .gt,.tile:hover .gt{opacity:1}
-.tile span{position:absolute;left:6px;bottom:6px;right:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;text-align:left;line-height:1.2}
+.tile>span{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);font-size:13px;color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:999px;text-align:left;line-height:1.25}
 .togcell{display:flex;flex-direction:column;justify-content:center;gap:10px;padding:10px;color:#ddd;font-size:14px;line-height:1.35}
 .sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:#fff;font:inherit;font-size:14px;background:none;border:0;padding:0;min-height:44px;text-align:left}
 .sw i{width:42px;height:24px;border-radius:12px;background:#444;position:relative;flex:none;transition:background .2s}
@@ -197,7 +197,7 @@ footer p{max-width:none}
 .mosaic.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mosaic.two .tile{width:100%;aspect-ratio:auto;height:0;padding:0 0 100%;display:block;margin:0}
 .mosaic.two{gap:6px;margin-top:0;align-items:start}
-.tile .nm{position:absolute;left:8px;bottom:6px;right:8px;font-size:14px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;text-align:left;line-height:1.2}
+.tile .nm{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);font-size:13px;color:#fff;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:999px;text-align:left;line-height:1.25}
 .tile .nm span{position:static}
 .mrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
 .sw.dark{color:var(--ink)}
@@ -386,6 +386,13 @@ footer p{max-width:none}
 </footer>
 
 <script>
+/* reserve the tallest variant's height so switching tabs never moves the page */
+function lockH(el,html,n){const go=()=>{const c=el.cloneNode(false);c.removeAttribute('id');c.setAttribute('aria-hidden','true');
+ c.style.cssText=`position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;width:${el.getBoundingClientRect().width}px;min-height:0`;
+ el.parentElement.append(c);let h=0;for(let i=0;i<n;i++){c.innerHTML=html(i);h=Math.max(h,c.getBoundingClientRect().height)}c.remove();el.style.minHeight=Math.ceil(h)+'px'};
+ go();let w=el.getBoundingClientRect().width;new ResizeObserver(()=>{const nw=el.getBoundingClientRect().width;if(nw!==w){w=nw;go()}}).observe(el);
+ new MutationObserver(go).observe(document.documentElement,{attributes:true,attributeFilter:['data-lang']});if(document.fonts)document.fonts.ready.then(go);}
+
 {
 const M=[
  {k:'fluo',en:'Fluorescent nuclei',zh:'荧光细胞核',
@@ -453,7 +460,8 @@ const meta=document.getElementById('meta'),wr=document.getElementById('w-raw'),w
 function show(i){const m=M[i];
  tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
  wr.innerHTML=scene(m.k,0);wg.innerHTML=scene(m.k,1);
- meta.innerHTML=`<h3>${T(m.en,m.zh)}</h3><p>${T(m.eM,m.zM)}</p><div class="trap"><b>${T('Trap: ','陷阱：')}</b>${T(m.eT,m.zT)}</div>
+ meta.innerHTML=metaHTML(m);}
+function metaHTML(m){return `<h3>${T(m.en,m.zh)}</h3><p>${T(m.eM,m.zM)}</p><div class="trap"><b>${T('Trap: ','陷阱：')}</b>${T(m.eT,m.zT)}</div>
  <details><summary>${T('Details','详细信息')}</summary><dl><dt>${T('Imaging','成像')}</dt><dd>${T(m.eC,m.zC)}</dd>
  <dt>${T('Test movie','测试影像')}</dt><dd>${T('Second movie of the same dataset','同一数据集的第二段影像')}</dd>
  <dt>${T('Source','来源')}</dt><dd>Cell Tracking Challenge · ${m.src}</dd></dl></details>`;}
@@ -463,6 +471,7 @@ tabs.addEventListener('keydown',e=>{const cur=[...tabs.children].findIndex(b=>b.
 const wipe=document.getElementById('wipe'),wx=document.getElementById('w-x');
 wx.oninput=()=>wipe.style.setProperty('--x',wx.value+'%');
 show(2);
+lockH(meta,i=>metaHTML(M[i]),M.length);
 
 document.getElementById('chips').innerHTML=U.map(u=>`<div class="chip ${u[3]?'seen':'new'}"><b>${u[0]}</b><span>${T(u[1],u[2])}</span><em>${u[3]?T('seen in self-check','自检可见'):T('never seen','从未见过')}</em></div>`).join('');
 
