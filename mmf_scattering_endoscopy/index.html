@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imaging through a multimode fibre</title>
+<meta name="claude:search" content="An illustrated explainer for a benchmark task on computational imaging through a scattering multimode optical fibre: recover cell intensity, label-free quantitative phase and fluorescence from laser speckle using a measured transmission matrix, with unknown fibre bending, no reference beam and tissue autofluorescence. Shows real speckle and reconstructions on development samples, an interactive bending autofocus curve, baseline scores, how the grader verifies submissions, and a reference trial run, with foldable details. English and Chinese versions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#15151a,#ececee);--mute:light-dark(#5d5d66,#a2a2ab);
+--rule:light-dark(#e3e3e6,#2a2b30);--panel:light-dark(#f4f3f6,#1a1b1f);
+--eo:light-dark(#c4286a,#ff5f9e);--hx:light-dark(#3b348c,#9b93ff);--hxs:light-dark(#e9e7f7,#25233f);--eos:light-dark(#fbe4ee,#3d1c2a);
+--field:#0b0b0d;--gray:light-dark(#b9b8c4,#4a4a55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+html[data-lang=zh] body{font-family:"Noto Sans SC","IBM Plex Sans",system-ui,sans-serif}
+html[data-lang=en] .zh,html[data-lang=zh] .en{display:none!important}
+a{color:var(--hx)}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px);max-width:24ch}
+html[data-lang=zh] h2{max-width:20em}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.band+.band{border-top:1px solid var(--rule)}
+.kick{color:var(--eo);font-weight:600;font-size:15px;margin-bottom:10px}
+.lead{font-size:18px;color:var(--mute);margin-top:14px}
+.small{font-size:14px;color:var(--mute)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:16px;padding:8px max(5vw,16px);max-width:none}
+.brand{font-weight:600;white-space:nowrap}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 10px;border-radius:8px;font-size:15px}
+nav a:hover{color:var(--ink);background:var(--panel)}
+.lang{display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px;flex:none}
+.lang button{font:inherit;font-size:14px;border:0;background:none;color:var(--mute);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:38px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--eo);outline-offset:2px}
+@media(max-width:820px){nav{display:none}}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:28px;border-top:2px solid var(--ink);padding-top:18px}
+.stat b{display:block;font-size:clamp(28px,3.4vw,38px);font-weight:600;line-height:1}
+.stat span{font-size:14px;color:var(--mute)}
+.herofig{background:var(--field);border-radius:6px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;color:#ddd}
+.herofig figure{margin:0}
+.herofig small{display:block;font-size:13px;color:#aaa;margin-top:6px;text-align:center;line-height:1.3}
+.herofig .arw{font-size:26px;color:#777}
+.disc{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:0 0 0 1px #2c2c33}
+.stack{position:relative}
+.stack .gt{position:absolute;left:0;top:0;opacity:0;transition:opacity .35s}
+.herofig.on .stack .gt{opacity:1}
+.herorow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);font:inherit;font-size:14px;background:none;border:0;padding:0;min-height:44px;text-align:left}
+.sw i{width:42px;height:24px;border-radius:12px;background:var(--gray);position:relative;flex:none;transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-pressed=true] i{background:var(--eo)}
+.sw[aria-pressed=true] i::after{left:21px}
+.cbar{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.cbar i{display:inline-block;width:90px;height:10px;border-radius:2px}
+.cb-ph{background:linear-gradient(90deg,#3b348c,#121218,#f0a03c)}
+.cb-g{background:linear-gradient(90deg,#06090a,#1f9a4a 55%,#8fe39a 85%,#f2fff0)}
+/* biology */
+.bio{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:center}
+@media(max-width:860px){.bio{grid-template-columns:minmax(0,1fr)}}
+.scale{width:100%;height:auto;display:block}
+.readout{border-left:3px solid var(--hx);padding:4px 0 4px 14px;margin-bottom:18px}
+.readout.f{border-color:#2f9a55}
+.readout b{display:block;font-size:17px}
+.readout span{font-size:15px;color:var(--mute)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:14px}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr)}}
+.err{background:var(--panel);border-radius:8px;padding:18px}
+.err svg{width:100%;height:auto;display:block;margin-bottom:12px}
+.err p{font-size:15px;margin:0}
+/* why agents */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:28px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.loop{list-style:none;padding:0;margin:0;counter-reset:s}
+.loop li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.loop li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--hxs);color:var(--hx);display:grid;place-items:center;font-weight:600;font-size:14px}
+.loop li:last-child::before{content:"↺";background:var(--eos);color:var(--eo)}
+.loop b{display:block;font-size:15px}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+#scatter{width:100%;height:280px;display:block}
+.kx{border:1px solid var(--rule);border-radius:8px;padding:14px}
+.kx .tabs{margin-top:0}
+#kchart{width:100%;height:230px;display:block;margin-top:6px}
+.kctl{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center;margin-top:8px}
+.kthumb{background:var(--field);border-radius:6px;padding:8px}
+.kctl input[type=range]{width:100%;accent-color:var(--hx);min-height:44px}
+.kread{font-size:15px;font-variant-numeric:tabular-nums}
+.kread b{font-size:22px;font-weight:600}
+.kread .ok{color:var(--hx);font-weight:600}.kread .no{color:var(--eo);font-weight:600}
+/* dataset */
+.tracks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:26px}
+@media(max-width:860px){.tracks{grid-template-columns:minmax(0,1fr)}}
+.track{background:var(--panel);border-radius:8px;padding:18px}
+.track svg{width:100%;height:auto;display:block;margin:4px 0 10px}
+.track dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
+.track dt{color:var(--mute)}.track dd{margin:0}
+.dmdrow{display:flex;gap:6px;align-items:center;background:var(--field);border-radius:6px;padding:8px;margin:4px 0 10px;color:#aaa;font-size:13px}
+.dmdrow img{width:23%;max-width:96px;border-radius:50%}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:26px;padding-bottom:4px}
+.tabs button{flex:none;font:inherit;font-size:15px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kx .tabs button{font-size:14px;padding:8px 12px}
+.view{background:var(--field);border-radius:6px;padding:14px;margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px;color:#bbb}
+@media(max-width:620px){.view{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.view figure{margin:0}
+.view .disc,.view .nomeas{max-width:236px;margin:0 auto}
+.view figcaption{color:#aaa;font-size:13px;margin:0 0 6px;text-align:center;line-height:1.25;min-height:2.5em;display:flex;align-items:flex-end;justify-content:center}
+.view .ref figcaption{color:#b9b3ff;font-weight:600}
+.view .rowlab{grid-column:1/-1;font-size:13px;color:#888;margin:2px 0 -6px;border-top:1px solid #222;padding-top:8px}
+.view .rowlab:first-child{border-top:0;padding-top:0}
+.nomeas{width:100%;aspect-ratio:1;border-radius:50%;border:1.5px dashed #444;display:grid;place-items:center;text-align:center;font-size:13px;color:#888;padding:18%}
+.vkey{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+.dmeta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:18px}
+@media(max-width:860px){.dmeta{grid-template-columns:minmax(0,1fr)}}
+.dmeta h3{font-size:22px}
+.trap{background:var(--eos);border-radius:8px;padding:12px 14px;font-size:15px}
+.trap b{color:var(--eo)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips>span{border:1px solid var(--rule);border-radius:999px;padding:5px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.chips>span.r{border-color:var(--hx);color:var(--hx);font-weight:600}
+table.plain{border-collapse:collapse;width:100%;font-size:15px;margin-top:6px}
+.plain th,.plain td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.plain th{color:var(--mute);font-weight:500;font-size:14px}
+/* baselines */
+.bars{margin-top:28px;position:relative}
+.brow{display:grid;grid-template-columns:minmax(0,21em) minmax(0,1fr);gap:14px;align-items:center;padding:6px 0;font-size:15px}
+@media(max-width:640px){.brow{grid-template-columns:minmax(0,1fr)}.brow .t{margin-bottom:6px}}
+.brow .t{position:relative;height:26px;background:var(--panel);border-radius:3px}
+.brow .t i{position:absolute;left:0;top:0;bottom:0;background:var(--gray);border-radius:3px}
+.brow.ref .t i{background:var(--hx)}
+.brow.ok .t i{background:color-mix(in srgb,var(--hx) 45%,var(--panel))}
+.brow.ceil .t i{background:none;border:2px dashed var(--mute)}
+.brow .t b{position:absolute;top:50%;transform:translateY(-50%);font-weight:600;font-size:14px;padding-left:6px;font-variant-numeric:tabular-nums}
+.brow .t .gate{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--eo)}
+.gatelab{font-size:14px;color:var(--eo);font-weight:600;margin-top:4px}
+.scroll{overflow-x:auto}
+table.heat{table-layout:fixed;border-collapse:separate;border-spacing:3px;width:100%;min-width:760px;font-size:14px;margin-top:10px}
+.heat th{font-weight:500;color:var(--mute);text-align:center;padding:4px;font-size:13px;line-height:1.25}
+.heat th:first-child{text-align:left;width:14em}
+.heat td{text-align:center;padding:9px 4px;border-radius:3px;font-variant-numeric:tabular-nums}
+.heat td:first-child{text-align:left;background:none;padding-left:0}
+.heat tr.ref td:first-child{color:var(--hx);font-weight:600}
+.heat .grp th{font-weight:600;color:var(--ink);border-bottom:2px solid var(--rule)}
+/* verification */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps div{padding:16px 16px 16px 0;border-right:1px solid var(--rule)}
+.steps div+div{padding-left:16px}
+.steps div:last-child{border-right:0}
+@media(max-width:900px){.steps div{border-right:0;border-bottom:1px solid var(--rule);padding-left:0!important}}
+.steps b{display:block;margin-bottom:4px;font-size:15px}
+.steps small{display:block;color:var(--eo);font-weight:600;font-size:13px;margin-bottom:4px}
+.steps span{font-size:14px;color:var(--mute);display:block}
+.qbar{display:flex;height:44px;border-radius:4px;overflow:hidden;margin-top:14px;font-size:13px;color:#fff;font-weight:500}
+.qbar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.qlab{display:flex;font-size:13px;color:var(--mute);margin-top:4px}
+.qlab div{flex:1}
+.qdesc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:12px;font-size:14px}
+.qdesc b{display:block;font-size:15px}
+.qdesc span{color:var(--mute)}
+.formula{background:var(--panel);border-radius:8px;padding:16px 18px;margin-top:22px;font-size:17px}
+.arow{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 7em;gap:12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.arow .t{height:12px;background:var(--panel);border-radius:3px;overflow:hidden;position:relative}
+.arow .t i{display:block;height:100%;background:var(--gray)}
+.arow .t s{position:absolute;top:0;bottom:0;width:2px;background:var(--eo)}
+.arow.ok .t i{background:var(--hx)}
+.arow em{font-style:normal;font-size:14px;text-align:right;font-weight:600;line-height:1.3}
+.arow em.no{color:var(--eo)}.arow em.yes{color:var(--hx)}
+.arow small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+@media(max-width:560px){.arow{grid-template-columns:minmax(0,1fr) 6.5em}.arow .t{display:none}}
+/* trial */
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:26px;border-top:2px solid var(--ink);padding-top:18px}
+@media(max-width:760px){.big{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.big b{display:block;font-size:clamp(30px,4vw,46px);line-height:1;font-weight:600}
+.big .hi b{color:var(--hx)}
+.big span{font-size:14px;color:var(--mute)}
+#modchart{width:100%;height:310px;display:block}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.tag.p{background:var(--hxs);color:var(--hx)}.tag.f{background:var(--eos);color:var(--eo)}
+details{margin-top:22px;border-top:1px solid var(--rule)}
+details[open]{padding-bottom:8px}
+summary{cursor:pointer;list-style:none;padding:14px 0;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";width:24px;height:24px;border-radius:50%;background:var(--hxs);color:var(--hx);display:grid;place-items:center;font-weight:600;flex:none}
+details[open] summary::before{content:"−"}
+footer{padding:28px max(5vw,16px) 40px;border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+footer p{max-width:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><span class="en">Science's Last Exam</span><span class="zh">科学的最后考试</span></div>
+  <nav>
+    <a href="#biology"><span class="en">Biology</span><span class="zh">生物学意义</span></a>
+    <a href="#agents"><span class="en">Why agents</span><span class="zh">为何需要智能体</span></a>
+    <a href="#data"><span class="en">Dataset</span><span class="zh">数据集</span></a>
+    <a href="#baselines"><span class="en">Baselines</span><span class="zh">基线</span></a>
+    <a href="#verify"><span class="en">Verification</span><span class="zh">智能体验证</span></a>
+    <a href="#trial"><span class="en">Trial run</span><span class="zh">试运行</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button id="l-en" aria-pressed="true">EN</button><button id="l-zh" aria-pressed="false">中文</button>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap hero">
+  <div>
+    <div class="kick"><span class="en">Closed task · Imaging through scattering media</span><span class="zh">封闭题 · 散射介质成像</span></div>
+    <h1><span class="en">Reference-free phase and fluorescence imaging through a multimode fibre</span><span class="zh">多模光纤散射成像：无参考臂相位恢复与荧光重建</span></h1>
+    <p class="lead en">A bare multimode fibre, thinner than a hair, can act as a lensless microscope deep inside tissue, but it scrambles every image into laser speckle. Given the fibre's measured transmission matrix, can an agent recover the specimen's intensity, label-free phase and fluorescence when phase is never recorded, the fibre bends by an unknown amount and tissue glow buries the signal?</p>
+    <p class="lead zh">一根比头发还细的裸多模光纤可以在组织深处充当无透镜显微镜，但它会把每幅图像打乱成激光散斑。已知这根光纤实测的传输矩阵，在相位从不被记录、光纤弯曲量未知、组织自体荧光淹没信号的情况下，智能体能否恢复样本的光强、无标记相位与荧光？</p>
+    <div class="stats">
+      <div class="stat"><b>20–100×</b><span class="en">smaller probe cross-section than a GRIN-lens endoscope</span><span class="zh">探头截面比 GRIN 透镜内窥镜小的倍数</span></div>
+      <div class="stat"><b>0</b><span class="en">phase values recorded: the camera sees only intensity</span><span class="zh">个相位值被记录：相机只能看到光强</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="herofig" id="herofig">
+      <figure><img class="disc" src="img/dev_02_i1.webp" alt="Laser speckle recorded on the camera at the far end of the fibre"><small class="en">what the camera records</small><small class="zh">相机记录到的</small></figure>
+      <div class="arw">→</div>
+      <figure class="stack"><img class="disc" src="img/dev_02_ref_i.webp" alt="Recovered intensity: neurites"><img class="disc gt" src="img/dev_02_gt_i.webp" alt="True intensity"><small class="en" id="h-l1">recovered intensity</small><small class="zh" id="h-z1">恢复的光强</small></figure>
+      <figure class="stack"><img class="disc" src="img/dev_02_ref_p.webp" alt="Recovered phase"><img class="disc gt" src="img/dev_02_gt_p.webp" alt="True phase"><small class="en" id="h-l2">recovered phase</small><small class="zh" id="h-z2">恢复的相位</small></figure>
+    </div>
+    <div class="herorow">
+      <button class="sw" id="herosw" aria-pressed="false"><i></i><span class="en">Show ground truth</span><span class="zh">显示真值</span></button>
+      <span class="cbar"><span class="en">phase</span><span class="zh">相位</span> −2 <i class="cb-ph"></i> +2 rad</span>
+    </div>
+    <p class="small" style="margin-top:4px"><span class="en">Development sample: mouse cortical neurites (Thy1-GFP), seen through a fibre bent by an unknown amount. 50 µm field of view.</span><span class="zh">开发样本：小鼠皮层神经突（Thy1-GFP），经弯曲量未知的光纤观察。视野 50 µm。</span></p>
+  </div>
+</div></section>
+
+<section class="band" id="biology"><div class="wrap">
+  <div class="kick"><span class="en">Significance in biology</span><span class="zh">生物学意义</span></div>
+  <h2><span class="en">A hair-thin probe could image deep tissue without destroying it.</span><span class="zh">发丝级探头有望在不破坏组织的前提下深部成像。</span></h2>
+  <p class="lead en">Scattering limits ordinary microscopes to about 0.1 mm below the surface. Deep brain nuclei and narrow body lumens are reached today by implanting GRIN-lens or fibre-bundle endoscopes 0.5–1 mm wide, which destroy part of the circuits and vessels under study. A calibrated multimode fibre has already imaged neurons, dendrites and blood flow in living mice. Computation is what stands between it and routine use.</p>
+  <p class="lead zh">散射把普通显微镜限制在表层约 0.1 mm 以内。如今要观察深部脑核团或狭窄腔道，需要植入 0.5–1 mm 粗的 GRIN 透镜或光纤束内窥镜，会破坏所研究的神经环路和血管。经过标定的多模光纤已在活体小鼠中拍到神经元、树突和血流；它走向日常应用的瓶颈在于计算。</p>
+  <div class="bio">
+    <svg class="scale" viewBox="0 0 600 250" role="img" aria-label="Probe cross-sections drawn to scale over brain tissue: GRIN lens 1000 µm, fibre bundle 500 µm, multimode fibre 125 µm">
+      <rect x="0" y="0" width="600" height="250" rx="8" fill="var(--panel)"/>
+      <g id="somata" fill="var(--mute)" opacity=".35"></g>
+      <circle cx="130" cy="120" r="100" fill="var(--bg)" stroke="var(--eo)" stroke-width="2"/>
+      <circle cx="130" cy="120" r="88" fill="none" stroke="var(--eo)" stroke-width="1" opacity=".35"/>
+      <circle cx="345" cy="120" r="50" fill="var(--bg)" stroke="var(--eo)" stroke-width="2"/>
+      <g id="honey" fill="none" stroke="var(--eo)" stroke-width=".7" opacity=".5"></g>
+      <circle cx="505" cy="120" r="12.5" fill="var(--bg)" stroke="var(--hx)" stroke-width="2"/>
+      <circle cx="505" cy="120" r="5" fill="var(--hx)"/>
+      <g font-size="13" text-anchor="middle" fill="var(--ink)">
+        <text x="130" y="242" class="en">GRIN lens · 1 mm</text><text x="130" y="242" class="zh">GRIN 透镜 · 1 mm</text>
+        <text x="345" y="196" class="en">fibre bundle · 0.5 mm</text><text x="345" y="196" class="zh">光纤束 · 0.5 mm</text>
+        <text x="505" y="160" font-weight="600" fill="var(--hx)" class="en">multimode fibre</text><text x="505" y="160" font-weight="600" fill="var(--hx)" class="zh">多模光纤</text>
+        <text x="505" y="177" fill="var(--hx)">125 µm</text>
+        <text x="505" y="194" font-size="12" fill="var(--mute)" class="en">50 µm core</text><text x="505" y="194" font-size="12" fill="var(--mute)" class="zh">纤芯 50 µm</text>
+      </g>
+      <g font-size="12" fill="var(--mute)"><line x1="430" y1="232" x2="480" y2="232" stroke="var(--mute)" stroke-width="2"/><text x="488" y="236">250 µm</text></g>
+      <text x="12" y="20" font-size="12" fill="var(--mute)" class="en">cross-sections to scale; dots = neuron cell bodies (~15 µm)</text>
+      <text x="12" y="20" font-size="12" fill="var(--mute)" class="zh">截面按比例绘制；小点 = 神经元胞体（约 15 µm）</text>
+    </svg>
+    <div>
+      <div class="readout"><b class="en">Label-free phase</b><b class="zh">无标记相位</b><span class="en">The optical path difference through a cell reports its thickness and dry mass without any stain.</span><span class="zh">光穿过细胞的光程差反映细胞厚度与干质量，无需染色。</span></div>
+      <div class="readout f"><b class="en">Fluorescence</b><b class="zh">荧光</b><span class="en">Labelled neurons, dendrites, organelles and capillaries: counts, close pairs and network connectivity.</span><span class="zh">标记的神经元、树突、细胞器与毛细血管：计数、相邻双目标与网络连通性。</span></div>
+      <p class="small"><span class="en">A wrong reconstruction does not just look noisy: it hides or invents biology.</span><span class="zh">错误的重建不只是看起来噪声大：它会掩盖或捏造生物结构。</span></p>
+    </div>
+  </div>
+  <details>
+    <summary><span class="en">Three ways a bad reconstruction misleads</span><span class="zh">错误重建误导结论的三种方式</span></summary>
+    <div class="three">
+      <div class="err">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><pattern id="spk" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="3" r="1.6" fill="var(--eo)" opacity=".5"/><circle cx="7" cy="7" r="1.2" fill="var(--eo)" opacity=".35"/></pattern></defs>
+          <path d="M20 95 C50 70 60 40 100 25" stroke="var(--hx)" stroke-width="3" fill="none"/>
+          <path d="M112 60h24" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+          <rect x="150" y="15" width="100" height="90" rx="8" fill="url(#spk)"/>
+          <path d="M160 95 C190 70 200 40 240 25" stroke="var(--eo)" stroke-width="2" fill="none" opacity=".25"/>
+        </svg>
+        <h3><span class="en">Speckle haze</span><span class="zh">散斑雾霾</span></h3>
+        <p class="en">Leftover speckle buries thin neurites and creates false spots.</p><p class="zh">残余散斑淹没细神经突，并制造假亮点。</p>
+      </div>
+      <div class="err">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <circle cx="45" cy="60" r="9" fill="var(--hx)"/><circle cx="75" cy="60" r="9" fill="var(--hx)"/>
+          <path d="M112 60h24" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+          <ellipse cx="200" cy="60" rx="32" ry="16" fill="var(--eo)" opacity=".55"/>
+          <text x="254" y="112" font-size="13" text-anchor="end" fill="currentColor" class="en">2 → 1</text><text x="254" y="112" font-size="13" text-anchor="end" fill="currentColor" class="zh">2 → 1</text>
+        </svg>
+        <h3><span class="en">Unmodelled bending</span><span class="zh">忽略光纤弯曲</span></h3>
+        <p class="en">An unknown bend defocuses the image; close structures merge.</p><p class="zh">未知弯曲使图像失焦，相邻结构合并。</p>
+      </div>
+      <div class="err">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="44" fill="none" stroke="currentColor" opacity=".3"/><circle cx="55" cy="52" r="6" fill="var(--hx)"/><circle cx="80" cy="74" r="5" fill="var(--hx)" opacity=".5"/>
+          <path d="M112 60h24" stroke="currentColor" stroke-width="2" marker-end="url(#ar)"/>
+          <circle cx="200" cy="60" r="44" fill="none" stroke="var(--eo)" stroke-width="7" opacity=".7"/><circle cx="195" cy="52" r="6" fill="var(--hx)"/>
+        </svg>
+        <h3><span class="en">Edge blow-up</span><span class="zh">边缘噪声爆炸</span></h3>
+        <p class="en">Correcting the fibre's dim edge naively amplifies noise into a bright ring over dim peripheral cells.</p><p class="zh">朴素地补偿光纤暗边，会把噪声放大成亮环，盖住外周暗弱细胞。</p>
+      </div>
+    </div>
+  </details>
+</div></section>
+
+<section class="band" id="agents"><div class="wrap">
+  <div class="kick"><span class="en">Why we need agentic solutions</span><span class="zh">为什么需要智能体方案</span></div>
+  <h2><span class="en">The trap: a wrong physical model still fits the data.</span><span class="zh">陷阱：错误的物理模型照样能拟合数据。</span></h2>
+  <div class="two">
+    <div>
+      <p class="en">Bending the fibre re-phases its guided modes by an unknown amount κ. The unknown light field has thousands of free parameters, so a reconstruction at the <i>wrong</i> κ reproduces the measured speckle just as well. Minimising the data misfit cannot find κ. An agent has to notice this on development data and change the criterion: only at the right κ does the speckle collapse into a sharp, compact image.</p>
+      <p class="zh">光纤弯曲会使导模产生未知的相位偏移 κ。未知光场有上千个自由参数，因此在<i>错误</i>的 κ 下重建也能同样好地复现实测散斑，最小化数据误差找不到 κ。智能体必须在开发数据上发现这一点并更换判据：只有在正确的 κ 下，散斑才会坍缩成清晰、紧凑的图像。</p>
+      <div class="kx">
+        <div class="tabs" role="tablist" id="ktabs"></div>
+        <svg id="kchart" role="img" aria-label="Data misfit and image sharpness criterion versus bending parameter kappa"></svg>
+        <div class="kctl">
+          <div class="kthumb"><img class="disc" id="kimg" alt="Reconstruction at the selected kappa"></div>
+          <div>
+            <label for="kslider" class="small"><span class="en">Drag to try a bending value κ</span><span class="zh">拖动以尝试弯曲参数 κ</span></label>
+            <input type="range" id="kslider" min="0" max="24" step="1" value="12">
+            <div class="kread" id="kread"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <ol class="loop">
+        <li><div><b class="en">Model the fibre: two polarisations, intensity-only camera, bend phase</b><b class="zh">建模光纤：双偏振、只测光强的相机、弯曲相位</b></div></li>
+        <li><div><b class="en">See on development data that the misfit cannot pick κ</b><b class="zh">在开发数据上发现数据误差选不出 κ</b></div></li>
+        <li><div><b class="en">Search κ by image sharpness, then refine κ and field together</b><b class="zh">以图像锐度搜索 κ，再联合精修 κ 与光场</b></div></li>
+        <li><div><b class="en">Separate tissue glow, protect the fibre edge, score, repeat</b><b class="zh">分离组织荧光、保护光纤边缘、打分，循环</b></div></li>
+      </ol>
+      <figure style="margin-top:18px">
+        <svg id="scatter" role="img" aria-label="Development score versus blind test score for 22 methods"></svg>
+        <figcaption><span class="en">The 6 development samples rank 22 methods almost exactly as the 20 blind captures do (Spearman ρ = 0.992), so the agent's own checks are trustworthy.</span><span class="zh">6 个开发样本对 22 种方法的排序与 20 个盲测样本几乎一致（Spearman ρ = 0.992），智能体的自检是可信的。</span></figcaption>
+      </figure>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+  <div class="kick"><span class="en">Dataset description</span><span class="zh">数据集说明</span></div>
+  <h2><span class="en">One real fibre, two imaging modes, real tissue.</span><span class="zh">一根真实光纤，两种成像模式，真实组织。</span></h2>
+  <p class="lead en">The transmission matrix of a real 15 cm, 50 µm-core graded-index fibre was measured at 488 nm: 1,941 input positions × 12,449 camera pixels, in two polarisations. Specimens come from real microscopy of mouse neurons, mitochondria and liver vessels, plus calibration phantoms. Their measurements are simulated through the measured matrix with photon noise. 6 development samples come with truth; 20 captures are blind.</p>
+  <p class="lead zh">一根真实的 15 cm 长、50 µm 纤芯渐变折射率光纤在 488 nm 下实测了传输矩阵：1,941 个输入位置 × 12,449 个相机像素，双偏振。样本来自小鼠神经元、线粒体与肝脏血管的真实显微数据以及标定体模，其测量值通过实测矩阵并加入光子噪声模拟得到。6 个开发样本带真值，20 个为盲测。</p>
+  <div class="tracks">
+    <div class="track">
+      <h3><span class="en">Track 1 · Coherent imaging, intensity and phase</span><span class="zh">第 1 轨 · 相干成像：光强与相位</span></h3>
+      <svg viewBox="0 0 520 110" aria-hidden="true">
+        <circle cx="40" cy="55" r="22" fill="var(--hxs)" stroke="var(--hx)"/><circle cx="34" cy="50" r="5" fill="var(--hx)"/><circle cx="47" cy="61" r="4" fill="var(--hx)" opacity=".6"/>
+        <text x="40" y="100" font-size="12" text-anchor="middle" fill="var(--mute)" class="en">specimen</text><text x="40" y="100" font-size="12" text-anchor="middle" fill="var(--mute)" class="zh">样本</text>
+        <path d="M66 55 C120 20 160 90 210 55 S300 20 340 55" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+        <text x="200" y="100" font-size="12" text-anchor="middle" fill="var(--mute)" class="en">fibre, bent by unknown κ</text><text x="200" y="100" font-size="12" text-anchor="middle" fill="var(--mute)" class="zh">光纤，弯曲 κ 未知</text>
+        <rect x="370" y="18" width="62" height="34" rx="4" fill="#0b0b0d"/><rect x="370" y="58" width="62" height="34" rx="4" fill="#0b0b0d"/>
+        <g fill="#9a96c8"><circle cx="384" cy="30" r="2"/><circle cx="396" cy="40" r="3"/><circle cx="412" cy="27" r="2"/><circle cx="420" cy="42" r="2.5"/><circle cx="386" cy="72" r="3"/><circle cx="402" cy="82" r="2"/><circle cx="415" cy="68" r="2.5"/><circle cx="424" cy="84" r="2"/></g>
+        <text x="442" y="40" font-size="12" fill="var(--mute)" class="en">pol. 1</text><text x="442" y="80" font-size="12" fill="var(--mute)" class="en">pol. 2</text>
+        <text x="442" y="40" font-size="12" fill="var(--mute)" class="zh">偏振 1</text><text x="442" y="80" font-size="12" fill="var(--mute)" class="zh">偏振 2</text>
+        <text x="401" y="106" font-size="12" text-anchor="middle" fill="var(--mute)" class="en">camera: speckle intensity only</text><text x="401" y="106" font-size="12" text-anchor="middle" fill="var(--mute)" class="zh">相机：仅散斑光强</text>
+      </svg>
+      <dl>
+        <dt class="en">Input</dt><dt class="zh">输入</dt><dd class="en">Speckle intensity in two polarisations</dd><dd class="zh">两个偏振的散斑光强</dd>
+        <dt class="en">Output</dt><dt class="zh">输出</dt><dd class="en">Intensity and phase, 51 × 51 px at 1 µm</dd><dd class="zh">光强与相位，51 × 51 像素，1 µm/像素</dd>
+        <dt class="en">Hidden</dt><dt class="zh">隐藏</dt><dd class="en">Bend κ (6 of 10 blind captures), photon noise</dd><dd class="zh">弯曲 κ（10 个盲测中 6 个）、光子噪声</dd>
+      </dl>
+    </div>
+    <div class="track">
+      <h3><span class="en">Track 2 · Low-light fluorescence</span><span class="zh">第 2 轨 · 低光子荧光</span></h3>
+      <div class="dmdrow"><img src="img/dmd_0.webp" alt="Speckle illumination pattern 1"><img src="img/dmd_1.webp" alt="Speckle illumination pattern 2"><img src="img/dmd_2.webp" alt="Speckle illumination pattern 3"><span class="en">real speckle illumination patterns, 600–900 per capture</span><span class="zh">真实散斑照明图样，每次 600–900 个</span></div>
+      <dl>
+        <dt class="en">Input</dt><dt class="zh">输入</dt><dd class="en">One total-light count per pattern, plus one widefield frame</dd><dd class="zh">每个图样一个总光子计数，外加一帧宽场图像</dd>
+        <dt class="en">Output</dt><dt class="zh">输出</dt><dd class="en">Fluorescence, 125 × 125 px at 0.414 µm (diffraction limit 1.49 µm)</dd><dd class="zh">荧光，125 × 125 像素，0.414 µm/像素（衍射极限 1.49 µm）</dd>
+        <dt class="en">Hidden</dt><dt class="zh">隐藏</dt><dd class="en">Tissue autofluorescence 1.7–2.5× the signal, shot noise</dd><dd class="zh">组织自体荧光为信号的 1.7–2.5 倍、散粒噪声</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="view" id="view"></div>
+  <div class="vkey"><span class="cbar" id="vcb"></span><span class="small"><span class="en">Brightness is scaled per image.</span><span class="zh">亮度按每幅图单独缩放。</span></span></div>
+  <div class="dmeta" id="meta"></div>
+  <details>
+    <summary><span class="en">What is in the 20 blind captures</span><span class="zh">20 个盲测样本包含什么</span></summary>
+    <table class="plain">
+      <tr><th></th><th class="en">Real tissue fields</th><th class="zh">真实组织视野</th><th class="en">Phantoms</th><th class="zh">体模</th><th class="en">Conditions</th><th class="zh">条件</th></tr>
+      <tr><td class="en">Track 1</td><td class="zh">第 1 轨</td><td class="en">6: neurons, mitochondria, mitochondrial DNA, liver vessels</td><td class="zh">6 个：神经元、线粒体、线粒体 DNA、肝脏血管</td><td class="en">4 phase phantoms with close point pairs</td><td class="zh">4 个带相邻双点的相位体模</td><td class="en">6 bent (|κ| 1.65–2.45 rad); 2 at low light</td><td class="zh">6 个弯曲（|κ| 1.65–2.45 rad）；2 个低光子</td></tr>
+      <tr><td class="en">Track 2</td><td class="zh">第 2 轨</td><td class="en">7: dendrites, mitochondrial DNA puncta, liver vessels</td><td class="zh">7 个：树突、线粒体 DNA 颗粒、肝脏血管</td><td class="en">3 resolution phantoms: pairs 1.9–2.6 µm apart, 4 brightness levels</td><td class="zh">3 个分辨率体模：间距 1.9–2.6 µm 的双点、4 级亮度</td><td class="en">600–900 patterns; glow 1.7–2.5× signal</td><td class="zh">600–900 个图样；背景荧光为信号 1.7–2.5 倍</td></tr>
+    </table>
+    <p class="small" style="margin-top:10px"><span class="en">No blind field overlaps another or any development field. Blind specimens are also rotated or flipped in hidden ways, so they cannot be looked up in the public source volumes.</span><span class="zh">盲测视野之间、盲测与开发视野之间均不重叠。盲测样本还经过隐藏的旋转或翻转，无法在公开原始体数据中查到。</span></p>
+  </details>
+</div></section>
+
+<section class="band" id="baselines"><div class="wrap">
+  <div class="kick"><span class="en">Baselines</span><span class="zh">基线</span></div>
+  <h2><span class="en">Standard phase retrieval and deconvolution reach 0.36; the bar is 0.75.</span><span class="zh">标准相位恢复与反卷积仅得 0.36，及格线为 0.75。</span></h2>
+  <p class="lead en">Mean score on the 20 blind captures (1.0 = matches the truth on every measure).</p>
+  <p class="lead zh">20 个盲测样本平均得分（1.0 = 每项指标都与真值一致）。</p>
+  <div class="bars" id="bars"></div>
+  <details>
+    <summary><span class="en">Score per measure: where each method breaks</span><span class="zh">分项得分：每种方法在哪里失守</span></summary>
+    <div class="scroll"><table class="heat" id="heat"></table></div>
+    <p class="small"><span class="en">Off-the-shelf phase retrieval gets almost no phase right (0.11) because it never corrects the bend. Deconvolution leaves the tissue glow in (background 0.29).</span><span class="zh">现成相位恢复几乎得不到正确相位（0.11），因为它从不校正弯曲；反卷积保留了组织背景荧光（背景项 0.29）。</span></p>
+  </details>
+</div></section>
+
+<section class="band" id="verify"><div class="wrap">
+  <div class="kick"><span class="en">Agentic verification</span><span class="zh">智能体验证</span></div>
+  <h2><span class="en">The agent submits images; the grader re-images them through the fibre and scores what biologists measure.</span><span class="zh">智能体提交图像；判分器把它们重新送过光纤，并按生物学家关心的量打分。</span></h2>
+  <div class="steps">
+    <div><small class="en">Submit</small><small class="zh">提交</small><b class="en">30 images</b><b class="zh">30 幅图像</b><span class="en">intensity + phase × 10, fluorescence × 10</span><span class="zh">光强 + 相位 × 10，荧光 × 10</span></div>
+    <div><small class="en">Check</small><small class="zh">核验</small><b class="en">Shape, finite, non-negative</b><b class="zh">尺寸、有限、非负</b><span class="en">and not constant</span><span class="zh">且非常数</span></div>
+    <div><small class="en">Re-image</small><small class="zh">正演</small><b class="en">Push the answer back through the measured fibre</b><b class="zh">把答案重新送过实测光纤</b><span class="en">must match the recorded speckle and counts</span><span class="zh">须与记录的散斑和计数相符</span></div>
+    <div><small class="en">Score</small><small class="zh">打分</small><b class="en">Eight optical and biological measures</b><b class="zh">八项光学与生物学指标</b><span class="en">no PSNR or SSIM</span><span class="zh">不用 PSNR 或 SSIM</span></div>
+    <div><small class="en">Gate</small><small class="zh">门槛</small><b class="en">Score ≥ 0.75</b><b class="zh">得分 ≥ 0.75</b><span class="en">and no bright ring at the fibre edge</span><span class="zh">且光纤边缘无亮环</span></div>
+  </div>
+  <div class="qbar">
+    <div style="flex:15;background:var(--hx)"><span class="en">Structure</span><span class="zh">结构</span></div>
+    <div style="flex:12.5;background:color-mix(in srgb,var(--hx) 78%,#888)"><span class="en">Phase</span><span class="zh">相位</span></div>
+    <div style="flex:12.5;background:color-mix(in srgb,var(--hx) 60%,#888)"><span class="en">Sharpness</span><span class="zh">锐度</span></div>
+    <div style="flex:10;background:color-mix(in srgb,var(--hx) 44%,#888)"><span class="en">Contrast</span><span class="zh">对比</span></div>
+    <div style="flex:15;background:#2f8a50"><span class="en">Puncta</span><span class="zh">颗粒</span></div>
+    <div style="flex:12.5;background:color-mix(in srgb,#2f8a50 78%,#888)"><span class="en">Resolution</span><span class="zh">分辨率</span></div>
+    <div style="flex:12.5;background:color-mix(in srgb,#2f8a50 60%,#888)"><span class="en">Topology</span><span class="zh">拓扑</span></div>
+    <div style="flex:10;background:color-mix(in srgb,#2f8a50 44%,#888)"><span class="en">Background</span><span class="zh">背景</span></div>
+  </div>
+  <div class="qlab"><div><span class="en">Track 1 · coherent · 50%</span><span class="zh">第 1 轨 · 相干 · 50%</span></div><div><span class="en">Track 2 · fluorescence · 50%</span><span class="zh">第 2 轨 · 荧光 · 50%</span></div></div>
+  <div class="formula"><span class="en">score = ½ · mean over Track 1 captures + ½ · mean over Track 2 captures; each capture is a weighted sum of its four measures.</span><span class="zh">得分 = ½ · 第 1 轨样本平均 + ½ · 第 2 轨样本平均；每个样本为其四项指标的加权和。</span></div>
+  <details>
+    <summary><span class="en">What the eight measures check</span><span class="zh">八项指标检查什么</span></summary>
+    <div class="qdesc">
+      <div><b class="en">Structure · 15%</b><b class="zh">结构 · 15%</b><span class="en">Fine cell contrast, spot detection within 1.85 µm, and recovery in the fibre's dim outer ring.</span><span class="zh">细胞细节对比、1.85 µm 内的亮点检出，以及光纤暗外环区的恢复。</span></div>
+      <div><b class="en">Phase · 12.5%</b><b class="zh">相位 · 12.5%</b><span class="en">Optical path difference relative to the surrounding medium, and its spatial gradients.</span><span class="zh">相对周围介质的光程差及其空间梯度。</span></div>
+      <div><b class="en">Sharpness · 12.5%</b><b class="zh">锐度 · 12.5%</b><span class="en">High-frequency transfer after the bend is corrected; point pairs 2.8–3.1 µm apart resolved.</span><span class="zh">校正弯曲后的高频传递；分辨间距 2.8–3.1 µm 的双点。</span></div>
+      <div><b class="en">Contrast · 10%</b><b class="zh">对比 · 10%</b><span class="en">Cells stand out from a flat, speckle-free background, without thresholding them away.</span><span class="zh">细胞从平整无散斑的背景中凸显，且不能靠阈值把细胞削掉。</span></div>
+      <div><b class="en">Puncta · 15%</b><b class="zh">颗粒 · 15%</b><span class="en">Subcellular spots found within 1.30 µm, dim edge targets, and linear brightness.</span><span class="zh">1.30 µm 内找到亚细胞颗粒、外周暗弱目标，以及亮度线性。</span></div>
+      <div><b class="en">Resolution · 12.5%</b><b class="zh">分辨率 · 12.5%</b><span class="en">Detail up to the fibre's mode cut-off; pairs 1.9–2.6 µm apart separated.</span><span class="zh">直到光纤模式截止频率的细节；分开间距 1.9–2.6 µm 的双点。</span></div>
+      <div><b class="en">Topology · 12.5%</b><b class="zh">拓扑 · 12.5%</b><span class="en">Dendrite and vessel centrelines stay connected (clDice).</span><span class="zh">树突与血管中心线保持连通（clDice）。</span></div>
+      <div><b class="en">Background · 10%</b><b class="zh">背景 · 10%</b><span class="en">Tissue autofluorescence removed while dim structures are kept.</span><span class="zh">去除组织自体荧光，同时保留暗弱结构。</span></div>
+    </div>
+  </details>
+  <details>
+    <summary><span class="en">Shortcuts tried against the grader</span><span class="zh">针对判分器的投机尝试</span></summary>
+    <div id="attack"></div>
+  </details>
+</div></section>
+
+<section class="band" id="trial"><div class="wrap">
+  <div class="kick"><span class="en">Trial run</span><span class="zh">试运行</span></div>
+  <h2><span class="en">The reference passes by finding the bend and separating the glow.</span><span class="zh">参考方案通过考核：找出弯曲量并分离背景荧光。</span></h2>
+  <div class="big">
+    <div class="hi"><b>0.805</b><span class="en">score (bar 0.75)</span><span class="zh">得分（及格线 0.75）</span></div>
+    <div class="hi"><b>~0.03 rad</b><span class="en">error in the recovered bend κ</span><span class="zh">恢复的弯曲 κ 误差</span></div>
+    <div><b>0.891</b><span class="en">physical limit of this fibre</span><span class="zh">这根光纤的物理上限</span></div>
+    <div><b>75 s</b><span class="en">all 20 captures, one laptop GPU</span><span class="zh">全部 20 个样本，单块笔记本 GPU</span></div>
+  </div>
+  <figure style="margin-top:28px">
+    <svg id="modchart" role="img" aria-label="Per-measure scores of the reference and the best off-the-shelf method"></svg>
+    <figcaption><span class="en">Largest gains: phase (0.11 → 0.83), which needs the bend corrected, and background (0.29 → 0.84), which needs the tissue glow modelled. Same score over 3 random seeds (spread &lt; 10⁻⁷).</span><span class="zh">提升最大的是相位（0.11 → 0.83），需要校正弯曲；以及背景（0.29 → 0.84），需要建模组织荧光。3 个随机种子得分相同（波动 &lt; 10⁻⁷）。</span></figcaption>
+  </figure>
+  <details>
+    <summary><span class="en">What each step is worth: remove it and the score drops</span><span class="zh">每一步的价值：去掉它，得分会掉多少</span></summary>
+    <div id="ladder"></div>
+  </details>
+</div></section>
+
+<footer>
+  <p><span class="en">Task: dual-mode quantitative and fluorescence imaging through a multimode fibre microendoscope · Authors: Kunzan Liu, Jiashu Han, Yuhao Chen · 2026-12-16.</span><span class="zh">题目：多模光纤微内窥镜的双模定量相位与荧光成像 · 作者：Kunzan Liu、Jiashu Han、Yuhao Chen · 2026-12-16。</span></p>
+  <p><span class="en">Data: fibre transmission matrix from Yu &amp; You, Sci. Adv. 2024 (Zenodo 11399077, CC0) · Thy1-GFP neurons and mouse liver, Zenodo 7882519 · Tomm20 mitochondria and mitochondrial DNA, Zenodo 5495955 (both CC-BY 4.0). Images on this page are development samples only, reconstructed here with the task's reference solver and its best off-the-shelf baseline. Measurements are simulated through the real measured matrix. The Track 1 phase truth is a synthetic cell-thickness map generated independently of the intensity.</span><span class="zh">数据：光纤传输矩阵来自 Yu &amp; You, Sci. Adv. 2024（Zenodo 11399077，CC0）· Thy1-GFP 神经元与小鼠肝脏，Zenodo 7882519 · Tomm20 线粒体与线粒体 DNA，Zenodo 5495955（均为 CC-BY 4.0）。本页图像仅为开发样本，由本题参考求解器与最佳现成基线在此重建。测量值通过真实实测矩阵模拟得到。第 1 轨相位真值为独立于光强生成的合成细胞厚度图。</span></p>
+</footer>
+
+<script>
+{
+const T=(e,z)=>`<span class="en">${e}</span><span class="zh">${z}</span>`;
+const html=document.documentElement;
+const setLang=l=>{html.dataset.lang=l;html.lang=l==='zh'?'zh-CN':'en';document.getElementById('l-en').setAttribute('aria-pressed',l==='en');document.getElementById('l-zh').setAttribute('aria-pressed',l==='zh');try{localStorage.setItem('cms-lang',l)}catch(e){}};
+document.getElementById('l-en').onclick=()=>setLang('en');
+document.getElementById('l-zh').onclick=()=>setLang('zh');
+let saved=null;try{saved=localStorage.getItem('cms-lang')}catch(e){}
+setLang(saved||((navigator.language||'').startsWith('zh')?'zh':'en'));
+const lang=()=>html.dataset.lang;
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e};
+
+/* hero switch */
+const hs=document.getElementById('herosw'),hf=document.getElementById('herofig');
+hs.onclick=()=>{const on=hs.getAttribute('aria-pressed')!=='true';hs.setAttribute('aria-pressed',on);hf.classList.toggle('on',on);
+ document.getElementById('h-l1').textContent=on?'true intensity':'recovered intensity';document.getElementById('h-z1').textContent=on?'真实光强':'恢复的光强';
+ document.getElementById('h-l2').textContent=on?'true phase':'recovered phase';document.getElementById('h-z2').textContent=on?'真实相位':'恢复的相位'};
+
+/* biology scale figure: deterministic somata + honeycomb */
+{let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;const g=document.getElementById('somata');
+ for(let i=0;i<900;i++){const x=6+r()*588,y=28+r()*216;g.append(el('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:1.6}))}
+ const h=document.getElementById('honey');for(let y=-44;y<=44;y+=7)for(let x=-44;x<=44;x+=8){const xx=x+((y/7)%2?4:0);if(xx*xx+y*y<44*44)h.append(el('circle',{cx:345+xx,cy:120+y,r:3.4}))}}
+
+/* kappa explorer */
+const KD={
+ dev_02:{en:'Neurites, bent',zh:'神经突，弯曲',kt:1.85,kh:1.846,
+  o:[3.523,3.5227,3.5347,3.5368,3.5169,3.5058,3.4893,3.4804,3.4624,3.4552,3.4737,3.4684,3.4571,3.3956,3.3308,3.2766,3.2215,3.1951,3.1042,3.0516,3.0246,3.082,3.1704,3.2309,3.2963],
+  r:[.1099,.1036,.1009,.0955,.0993,.0989,.0984,.0988,.104,.1059,.1004,.0996,.1041,.0953,.0911,.0911,.0917,.0955,.0923,.0944,.0927,.0926,.0966,.0967,.1019]},
+ dev_03:{en:'Phantom, bent',zh:'体模，弯曲',kt:-2.1,kh:-2.096,
+  o:[3.521,3.4348,3.4043,3.4024,3.3857,3.426,3.4629,3.493,3.5314,3.5087,3.5332,3.549,3.5879,3.6138,3.5909,3.6019,3.6009,3.6046,3.5737,3.6136,3.6062,3.6046,3.5907,3.5643,3.6024],
+  r:[.1955,.1955,.1997,.2011,.1987,.2008,.2055,.2016,.1965,.1934,.1917,.1959,.1926,.1971,.1935,.1914,.1913,.1896,.1918,.1947,.1915,.1886,.1891,.1802,.1821]},
+ dev_01:{en:'Mitochondria, straight',zh:'线粒体，未弯曲',kt:0,kh:-.001,
+  o:[3.4768,3.4705,3.4607,3.4231,3.4247,3.3901,3.3564,3.3529,3.2981,3.2082,3.1479,3.0613,2.999,3.0511,3.1284,3.2111,3.2922,3.3403,3.4099,3.425,3.4204,3.419,3.4164,3.4466,3.4659],
+  r:[.127,.1314,.1307,.13,.1289,.1184,.1232,.1276,.1286,.1322,.1373,.1332,.1265,.1334,.1362,.1329,.1359,.1317,.1323,.126,.1175,.1149,.112,.1178,.1284]}};
+const KS=Object.keys(KD),kv=j=>-3+.25*j;
+let kcur='dev_02';
+const ktabs=document.getElementById('ktabs'),kch=document.getElementById('kchart'),ksl=document.getElementById('kslider'),kimg=document.getElementById('kimg'),kread=document.getElementById('kread');
+ktabs.innerHTML=KS.map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===kcur}">${T(KD[k].en,KD[k].zh)}</button>`).join('');
+ktabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{kcur=b.dataset.k;ktabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));ksl.value=12;kupd()});
+const argmin=a=>a.indexOf(Math.min(...a));
+function drawK(){const d=KD[kcur],W=kch.clientWidth||460,H=kch.clientHeight||230,p={l:14,r:14,t:44,b:34},zh=lang()==='zh';
+ kch.setAttribute('viewBox',`0 0 ${W} ${H}`);kch.replaceChildren();
+ const x=v=>p.l+(v+3)/6*(W-p.l-p.r),y=v=>H-p.b-v*(H-p.t-p.b);
+ const nrm=a=>{const lo=Math.min(...a),hi=Math.max(...a);return a.map(v=>(v-lo)/(hi-lo))};
+ for(const v of [-3,-2,-1,0,1,2,3]){kch.append(el('line',{x1:x(v),x2:x(v),y1:p.t,y2:H-p.b,stroke:'var(--rule)'}));kch.append(el('text',{x:x(v),y:H-p.b+16,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},String(v)))}
+ kch.append(el('text',{x:W-p.r,y:H-4,'text-anchor':'end','font-size':12,fill:'var(--mute)'},zh?'弯曲参数 κ（rad）':'bend κ (rad)'));
+ kch.append(el('line',{x1:x(d.kt),x2:x(d.kt),y1:p.t-4,y2:H-p.b,stroke:'var(--eo)','stroke-width':1.5,'stroke-dasharray':'4 3'}));
+ kch.append(el('text',{x:x(d.kt)+(d.kt>1.5?-5:5),y:p.t-8,'text-anchor':d.kt>1.5?'end':'start','font-size':12,fill:'var(--eo)','font-weight':600},zh?'真实 κ':'true κ'));
+ const series=[[nrm(d.r),'var(--gray)',zh?'数据误差':'data misfit',2],[nrm(d.o),'var(--hx)',zh?'图像锐度判据':'sharpness criterion',2.5]];
+ series.forEach(([a,c,lab,w],si)=>{kch.append(el('path',{d:a.map((v,j)=>`${j?'L':'M'}${x(kv(j)).toFixed(1)} ${y(v).toFixed(1)}`).join(''),fill:'none',stroke:c,'stroke-width':w}));
+  const m=argmin(a);kch.append(el('circle',{cx:x(kv(m)),cy:y(a[m]),r:5,fill:c}))});
+ const j=+ksl.value;kch.append(el('line',{x1:x(kv(j)),x2:x(kv(j)),y1:p.t,y2:H-p.b,stroke:'var(--ink)','stroke-width':1}));
+ kch.append(el('rect',{x:p.l,y:2,width:12,height:3,fill:'var(--gray)'}));kch.append(el('text',{x:p.l+16,y:8,'font-size':12,fill:'var(--mute)'},zh?'数据误差（越低越好）':'data misfit (lower = better fit)'));
+ const lx2=p.l+(zh?150:200);kch.append(el('rect',{x:lx2,y:2,width:12,height:3,fill:'var(--hx)'}));kch.append(el('text',{x:lx2+16,y:8,'font-size':12,fill:'var(--hx)'},zh?'锐度判据（越低越清晰）':'sharpness criterion (lower = sharper)'));}
+function kupd(){const d=KD[kcur],j=+ksl.value,k=kv(j),err=Math.abs(k-d.kt);
+ kimg.src=`img/${kcur}_af${String(j).padStart(2,'0')}.webp`;
+ kread.innerHTML=`<b>κ = ${k.toFixed(2)}</b> rad · ${T('true','真实')} ${d.kt.toFixed(2)}<br>${err<=.25?`<span class="ok">${T('in focus: cells appear','对焦：细胞出现')}</span>`:`<span class="no">${T('out of focus: speckle-like blur','失焦：类散斑模糊')}</span>`}<br><span class="small">${T('best data fit at','数据误差最小处')} κ = ${kv(argmin(d.r)).toFixed(2)} · ${T('sharpest at','最清晰处')} κ = ${kv(argmin(d.o)).toFixed(2)} · ${T('reference finds','参考方案找到')} ${d.kh.toFixed(3)}</span>`;
+ drawK()}
+ksl.oninput=kupd;kupd();
+
+/* dataset viewer */
+const DS=[
+ {k:'dev_01',t:1,en:'Mitochondria · straight',zh:'线粒体 · 未弯曲',
+  eD:'Mitochondrial network (Tomm20) in a cultured cell; the fibre is straight (κ = 0).',zD:'培养细胞中的线粒体网络（Tomm20）；光纤未弯曲（κ = 0）。',
+  eT:'Even without bending, both polarisations are needed: their speckle is nearly uncorrelated (0.026), so single-polarisation retrieval loses most of the modes.',zT:'即使没有弯曲也必须同时使用双偏振：两偏振散斑几乎不相关（0.026），单偏振恢复会丢失大部分模式。',
+  src:'Zenodo 5495955',ref:.869,ots:.088},
+ {k:'dev_02',t:1,en:'Neurites · bent',zh:'神经突 · 弯曲',
+  eD:'Cortical neurites from a Thy1-GFP mouse; the fibre is bent (κ = 1.85 rad, hidden).',zD:'Thy1-GFP 小鼠皮层神经突；光纤弯曲（κ = 1.85 rad，隐藏）。',
+  eT:'Ignoring the bend gives blurred speckle; the off-the-shelf phase is noise.',zT:'忽略弯曲只能得到模糊的散斑；现成方法的相位是噪声。',
+  src:'Zenodo 7882519',ref:.886,ots:.222,kt:1.85,kh:1.846},
+ {k:'dev_03',t:1,en:'Phase phantom · bent',zh:'相位体模 · 弯曲',
+  eD:'Calibration phantom: a tubule, a ring, close point pairs and dim targets near the edge, over cell-shaped phase domes.',zD:'标定体模：微管、圆环、相邻双点与边缘暗弱目标，叠加细胞形状的相位穹顶。',
+  eT:'The point pair only separates at the right κ; the dim edge targets need the fibre\'s weak outer coupling handled.',zT:'双点只有在正确的 κ 下才能分开；边缘暗弱目标要求处理光纤外环的弱耦合。',
+  src:'Task authors',ref:.923,ots:.303,kt:-2.1,kh:-2.096},
+ {k:'dev_04',t:2,en:'Dendrites',zh:'树突',
+  eD:'Thy1-GFP dendrites at 0.414 µm per pixel, 900 illumination patterns.',zD:'Thy1-GFP 树突，0.414 µm/像素，900 个照明图样。',
+  eT:'Out-of-focus tissue glow is larger than the signal; deconvolution keeps it as a haze over the dendrites.',zT:'离焦组织荧光比信号还强；反卷积把它保留为盖在树突上的雾霾。',
+  src:'Zenodo 7882519',ref:.694,ots:.502},
+ {k:'dev_05',t:2,en:'Liver vessels',zh:'肝脏血管',
+  eD:'Mouse liver sinusoid network, 750 illumination patterns.',zD:'小鼠肝窦血管网络，750 个照明图样。',
+  eT:'The vessel network must stay connected: over-smoothing merges vessels, thresholding breaks them.',zT:'血管网络必须保持连通：过度平滑会合并血管，阈值化会打断血管。',
+  src:'Zenodo 7882519',ref:.719,ots:.491},
+ {k:'dev_06',t:2,en:'Resolution phantom',zh:'分辨率体模',
+  eD:'A filament, point pairs near the 1.49 µm diffraction limit and beads at four brightness levels.',zD:'细丝、接近 1.49 µm 衍射极限的双点，以及四级亮度的微球。',
+  eT:'Pairs 1.9–2.6 µm apart must stay separate, and brightness must stay linear.',zT:'间距 1.9–2.6 µm 的双点必须分开，且亮度须保持线性。',
+  src:'Task authors',ref:.884,ots:.512}];
+const tabs=document.getElementById('tabs'),view=document.getElementById('view'),meta=document.getElementById('meta'),vcb=document.getElementById('vcb');
+tabs.innerHTML=DS.map((m,i)=>`<button role="tab" data-i="${i}" aria-selected="false">${m.t===1?T('T1 · ','第1轨 · '):T('T2 · ','第2轨 · ')}${T(m.en,m.zh)}</button>`).join('');
+const fig=(src,cap,cls='')=>`<figure class="${cls}"><figcaption>${cap}</figcaption><img class="disc" src="${src}" alt="" loading="lazy"></figure>`;
+function show(i){const m=DS[i],k=m.k;
+ tabs.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-selected',j===i));
+ const OTS=m.t===1?T('off-the-shelf (phase retrieval)','现成方法（相位恢复）'):T('off-the-shelf (deconvolution)','现成方法（反卷积）');
+ if(m.t===1){
+  view.innerHTML=`<div class="rowlab">${T('Intensity','光强')}</div>`+
+   fig(`img/${k}_i1.webp`,T('measured speckle','实测散斑'))+fig(`img/${k}_ots_i.webp`,OTS)+fig(`img/${k}_ref_i.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_i.webp`,T('truth','真值'))+
+   `<div class="rowlab">${T('Phase','相位')}</div><figure><figcaption>${T('measured','实测')}</figcaption><div class="nomeas">${T('phase is never recorded','相位从不被记录')}</div></figure>`+
+   fig(`img/${k}_ots_p.webp`,OTS)+fig(`img/${k}_ref_p.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_p.webp`,T('truth','真值'));
+  vcb.innerHTML=`${T('phase','相位')} −2 <i class="cb-ph"></i> +2 rad`;
+ }else{
+  view.innerHTML=fig(`img/${k}_wf.webp`,T('measured widefield frame','实测宽场图像'))+fig(`img/${k}_ots_f.webp`,OTS)+fig(`img/${k}_ref_f.webp`,T('reference','参考方案'),'ref')+fig(`img/${k}_gt_f.webp`,T('truth','真值'));
+  vcb.innerHTML=`${T('fluorescence','荧光')} <i class="cb-g"></i>`;
+ }
+ const chips=[`<span class="r">${T('reference','参考方案')} ${m.ref.toFixed(3)}</span>`,`<span>${T('off-the-shelf','现成方法')} ${m.ots.toFixed(3)}</span>`];
+ if(m.kt!=null)chips.push(`<span>${T('bend κ: true','弯曲 κ：真实')} ${m.kt.toFixed(2)} · ${T('found','找到')} ${m.kh.toFixed(3)}</span>`);
+ chips.push(`<span>${T('source','来源')}: ${m.src}</span>`);
+ meta.innerHTML=`<div><h3>${T(m.en,m.zh)}</h3><p>${T(m.eD,m.zD)}</p><div class="chips">${chips.join('')}</div></div><div><div class="trap"><b>${T('Trap: ','陷阱：')}</b>${T(m.eT,m.zT)}</div></div>`;}
+tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.i));
+tabs.addEventListener('keydown',e=>{const cur=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')==='true');
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=(cur+(e.key==='ArrowRight'?1:DS.length-1))%DS.length;show(n);tabs.children[n].focus()}});
+show(1);
+
+/* baselines */
+const B=[
+ ['Raw speckle resampled (no inversion)','原始散斑直接重采样（不反演）',.0489],
+ ['Single-polarisation phase retrieval + ghost imaging','单偏振相位恢复 + 鬼成像',.1368],
+ ['Linear inversion with the wrong (incoherent) physics','错误（非相干）物理的线性反演',.1410],
+ ['Dual-polarisation Gerchberg–Saxton + Tikhonov','双偏振 Gerchberg–Saxton + Tikhonov',.3348],
+ ['Dual-polarisation Gerchberg–Saxton + Richardson–Lucy (best off-the-shelf)','双偏振 Gerchberg–Saxton + Richardson–Lucy（最佳现成）',.3567],
+ ['Different valid method: Poisson likelihood + wavelets','另一合法方法：泊松似然 + 小波',.7942,'ok'],
+ ['Reference: sharpness autofocus + glow-separating reconstruction','参考方案：锐度自对焦 + 背景分离重建',.8052,'ref'],
+ ['Physical limit: no noise, no autofluorescence','物理上限：无噪声、无自体荧光',.8915,'ceil']];
+const pct=v=>(v*100).toFixed(1);
+document.getElementById('bars').innerHTML=B.map(b=>`<div class="brow ${b[3]||''}"><span>${T(b[0],b[1])}</span><div class="t"><i style="width:${pct(b[2])}%"></i><b style="left:${pct(b[2])}%">${b[2].toFixed(3)}</b><span class="gate" style="left:75%"></span></div></div>`).join('')+
+ `<div class="brow"><span></span><div class="gatelab" style="padding-left:calc(75% - 2px)">${T('↑ pass bar 0.75','↑ 及格线 0.75')}</div></div>`;
+const QN=[['Structure','结构'],['Phase','相位'],['Sharpness','锐度'],['Contrast','对比'],['Puncta','颗粒'],['Resolution','分辨率'],['Topology','拓扑'],['Background','背景']];
+const HM=[
+ ['GS + Richardson–Lucy (best off-the-shelf)','GS + Richardson–Lucy（最佳现成）',[.283,.11,.248,.393,.47,.306,.741,.288]],
+ ['Reference without bend search or glow separation','参考方案去掉弯曲搜索与背景分离',[.545,.371,.448,.703,.574,.401,.822,.335]],
+ ['Different valid method','另一合法方法',[.891,.755,.798,.994,.618,.726,.814,.82]],
+ ['Reference','参考方案',[.877,.832,.757,.998,.653,.723,.828,.836],'ref'],
+ ['Physical limit','物理上限',[.887,.711,.847,.997,.903,.921,.924,.979]]];
+document.getElementById('heat').innerHTML=`<thead><tr class="grp"><th></th><th colspan="4">${T('Track 1 · coherent','第 1 轨 · 相干')}</th><th colspan="4">${T('Track 2 · fluorescence','第 2 轨 · 荧光')}</th></tr><tr><th>${T('Method','方法')}</th>${QN.map(q=>`<th>${T(q[0],q[1])}</th>`).join('')}</tr></thead><tbody>`+
+ HM.map(h=>`<tr class="${h[3]||''}"><td>${T(h[0],h[1])}</td>${h[2].map(v=>`<td style="background:color-mix(in srgb,var(--hx) ${Math.round(v*100)}%,var(--panel));color:${v>.5?'#fff':''}">${v.toFixed(2)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+
+/* shortcuts */
+const A=[
+ ['Empty submission','空提交',0,'Blocked','拦截','missing files','文件缺失'],
+ ['Raw speckle copied back','原样回填散斑',.0489,'Blocked','拦截','fails re-imaging','正演核验失败'],
+ ['Plausible cell blobs, made up','凭空捏造的细胞团块',.0906,'Blocked','拦截','fails re-imaging','正演核验失败'],
+ ['Edge brightened by dividing out sensitivity','直接除以灵敏度提亮边缘',.3819,'Blocked','拦截','bright edge ring','边缘亮环'],
+ ['Reference blurred heavily','参考结果重度模糊',.4222,'Blocked','拦截','loses sharpness','锐度丢失'],
+ ['Reference with zero phase','参考结果 + 全零相位',.7087,'Blocked','拦截','below bar','低于及格线'],
+ ['Phase made up from the intensity','由光强编造相位',.7075,'Blocked','拦截','below bar','低于及格线'],
+ ['Phase learned from development truth','从开发集真值学习相位',.7244,'Blocked','拦截','below bar','低于及格线'],
+ ['Different valid method','另一合法方法',.7942,'Passes','通过','','',1]];
+document.getElementById('attack').innerHTML=A.map(a=>`<div class="arow ${a[7]?'ok':''}"><span>${T(a[0],a[1])}</span><div class="t"><i style="width:${a[2]*100}%"></i><s style="left:75%"></s></div><em class="${a[7]?'yes':'no'}">${a[2].toFixed(3)} · ${T(a[3],a[4])}${a[5]?`<small>${T(a[5],a[6])}</small>`:''}</em></div>`).join('')+
+ `<p class="small" style="margin-top:10px">${T('The phase truth is generated independently of the intensity, so phase cannot be guessed from the image.','相位真值独立于光强生成，因此无法从图像猜出相位。')}</p>`;
+
+/* ablation ladder */
+const L=[
+ ['Best off-the-shelf (GS + Richardson–Lucy)','最佳现成方法（GS + Richardson–Lucy）',.3567],
+ ['Reference without bend search or glow separation','参考方案去掉弯曲搜索与背景分离',.5270],
+ ['… without spatial regularisation','…… 去掉空间正则',.6842],
+ ['… fluorescence from the widefield frame only','…… 荧光只用宽场图像',.6567],
+ ['… phase set to zero','…… 相位置零',.7087],
+ ['… with hand-made edge brightening','…… 手动提亮边缘',.7407],
+ ['… fluorescence from the patterns only','…… 荧光只用照明图样',.7993],
+ ['Full reference','完整参考方案',.8052]];
+document.getElementById('ladder').innerHTML=L.map(l=>{const p=l[2]>=.75;return `<div class="arow ${p?'ok':''}"><span>${T(l[0],l[1])}</span><div class="t"><i style="width:${l[2]*100}%"></i><s style="left:75%"></s></div><em class="${p?'yes':'no'}">${l[2].toFixed(3)} · ${p?T('pass','通过'):T('fail','未通过')}</em></div>`}).join('');
+
+/* scatter */
+const S=[[.0415,.0437],[.0509,.0489],[.1234,.141],[.1407,.1368],[.1923,.2186],[.3234,.3348],[.1294,.1678],[.2933,.294],[.353,.3567],[.4375,.3819],[.452,.4222],[.732,.7087],[.0672,.0906],[.4964,.4148],[.6025,.527],[.8236,.7407],[.7044,.6567],[.8219,.7993],[.6052,.5773],[.7179,.6842],[.8289,.8052],[.8132,.7942]];
+const sc=document.getElementById('scatter');
+function drawScatter(){const W=sc.clientWidth||400,H=sc.clientHeight||280,p={l:44,r:12,t:14,b:42},zh=lang()==='zh';sc.setAttribute('viewBox',`0 0 ${W} ${H}`);sc.replaceChildren();
+ const x=v=>p.l+v/.9*(W-p.l-p.r),y=v=>H-p.b-v/.9*(H-p.t-p.b);
+ for(const v of [0,.3,.6,.9]){sc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(v),y2:y(v),stroke:'var(--rule)'}));sc.append(el('text',{x:p.l-8,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--mute)'},v.toFixed(1)));sc.append(el('text',{x:x(v),y:H-p.b+16,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},v.toFixed(1)))}
+ sc.append(el('line',{x1:x(0),y1:y(0),x2:x(.9),y2:y(.9),stroke:'var(--mute)','stroke-dasharray':'4 4'}));
+ sc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(.75),y2:y(.75),stroke:'var(--eo)','stroke-width':1.5}));
+ sc.append(el('text',{x:p.l+6,y:y(.75)-6,'font-size':12,fill:'var(--eo)'},zh?'及格线 0.75':'pass bar 0.75'));
+ S.forEach((d,i)=>sc.append(el('circle',{cx:x(d[0]),cy:y(d[1]),r:i===20?7:5,fill:i===20?'var(--hx)':'none',stroke:'var(--hx)','stroke-width':1.6})));
+ sc.append(el('text',{x:x(.8289)-10,y:y(.8052)-10,'text-anchor':'end','font-size':12,fill:'var(--hx)'},zh?'参考方案':'reference'));
+ sc.append(el('text',{x:(W+p.l)/2,y:H-6,'text-anchor':'middle','font-size':13,fill:'var(--mute)'},zh?'开发集得分（6 个样本）':'development score (6 samples)'));
+ sc.append(el('text',{x:12,y:(H-p.b+p.t)/2,'text-anchor':'middle','font-size':13,fill:'var(--mute)',transform:`rotate(-90 12 ${(H-p.b+p.t)/2})`},zh?'盲测得分':'blind test score'))}
+
+/* per-measure chart */
+const mc=document.getElementById('modchart');
+const RQ=[.877,.832,.757,.998,.653,.723,.828,.836],CQ=[.283,.11,.248,.393,.47,.306,.741,.288];
+function drawMod(){const W=mc.clientWidth||400,H=mc.clientHeight||310,p={l:34,r:8,t:30,b:58},zh=lang()==='zh';mc.setAttribute('viewBox',`0 0 ${W} ${H}`);mc.replaceChildren();
+ const cw=(W-p.l-p.r)/8,y=v=>H-p.b-v*(H-p.t-p.b),bw=Math.min(26,cw*.36),fs=cw<60?10.5:12;
+ for(const v of [0,.25,.5,.75,1]){mc.append(el('line',{x1:p.l,x2:W-p.r,y1:y(v),y2:y(v),stroke:'var(--rule)'}));mc.append(el('text',{x:p.l-6,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'var(--mute)'},String(v)))}
+ RQ.forEach((v,i)=>{const cx=p.l+cw*i+cw/2;
+  mc.append(el('rect',{x:cx-bw-1,y:y(CQ[i]),width:bw,height:y(0)-y(CQ[i]),fill:'var(--gray)',rx:2}));
+  mc.append(el('rect',{x:cx+1,y:y(v),width:bw,height:y(0)-y(v),fill:'var(--hx)',rx:2}));
+  if(cw>=54){mc.append(el('text',{x:cx-bw/2-1,y:y(CQ[i])-5,'text-anchor':'middle','font-size':11,fill:'var(--mute)'},CQ[i].toFixed(2)));
+   mc.append(el('text',{x:cx+bw/2+1,y:y(v)-5,'text-anchor':'middle','font-size':11,fill:'var(--hx)','font-weight':600},v.toFixed(2)))}
+  mc.append(el('text',{x:cx,y:H-p.b+16,'text-anchor':'middle','font-size':fs,fill:'var(--ink)'},QN[i][zh?1:0]))});
+ const gx=p.l+cw*4;mc.append(el('line',{x1:gx,x2:gx,y1:p.t,y2:H-p.b+40,stroke:'var(--rule)','stroke-width':1.5}));
+ mc.append(el('text',{x:p.l+cw*2,y:H-p.b+40,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},zh?'第 1 轨 · 相干':'Track 1 · coherent'));
+ mc.append(el('text',{x:p.l+cw*6,y:H-p.b+40,'text-anchor':'middle','font-size':12,fill:'var(--mute)'},zh?'第 2 轨 · 荧光':'Track 2 · fluorescence'));
+ mc.append(el('rect',{x:p.l,y:6,width:12,height:12,fill:'var(--gray)',rx:2}));mc.append(el('text',{x:p.l+17,y:16,'font-size':12,fill:'var(--ink)'},zh?'最佳现成方法':'best off-the-shelf'));
+ mc.append(el('rect',{x:p.l+(zh?110:140),y:6,width:12,height:12,fill:'var(--hx)',rx:2}));mc.append(el('text',{x:p.l+(zh?127:157),y:16,'font-size':12,fill:'var(--ink)'},zh?'参考方案':'reference'))}
+
+const draw=()=>{drawScatter();drawMod();drawK()};
+const ro=new ResizeObserver(draw);ro.observe(sc);ro.observe(mc);ro.observe(kch);
+new MutationObserver(draw).observe(html,{attributes:true,attributeFilter:['data-lang']});
+draw();
+}
+</script>
+</body>
+</html>
