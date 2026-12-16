@@ -3,3 +3,5 @@
 Visual explainers for ALE benchmark tasks, served with GitHub Pages.
 
 - [Modality-agnostic single-cell segmentation](cross_modality_cell_segmentation/)
+- [Physics-consistent fluorescence lifetime estimation](fluorescence_lifetime_estimation/)
+- [Blind 3D reconstruction from a single limited-view light-field snapshot](limited_view_flfm_deconv/)
