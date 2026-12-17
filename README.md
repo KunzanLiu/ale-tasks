@@ -9,3 +9,4 @@ Visual explainers for ALE benchmark tasks, served with GitHub Pages.
 - [Reference-free phase and fluorescence imaging through a multimode fibre](mmf_scattering_endoscopy/)
 - [Annotation-free, identity-preserving tracking of animal groups](unsupervised_multi_animal_tracking/)
 - [Capturing millisecond spikes in each neuron](voltage_imaging_denoising/)
+- [Recovering depth resolution in whole-brain light-sheet imaging](isotropic_3d_microscopy/)
